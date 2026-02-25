@@ -1,0 +1,3702 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cờ Vua Chiến Thuật</title>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;900&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap");
+
+      :root {
+        --gold: #c9a84c;
+        --gold-light: #f0d080;
+        --dark: #0d0d0d;
+        --panel-bg: #111318;
+        --cell-dark: #4a3728;
+        --cell-light: #d4b896;
+        --black-piece: #1a1a2e;
+        --white-piece: #e8e0d0;
+        --hp-green: #4caf50;
+        --hp-red: #e53935;
+        --skill-blue: #2196f3;
+        --skill-ready: #ffd700;
+        --border: #3a2e1e;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        background: #080a0f;
+        background-image:
+          radial-gradient(ellipse at 20% 20%, #1a1200 0%, transparent 50%),
+          radial-gradient(ellipse at 80% 80%, #0a1520 0%, transparent 50%);
+        font-family: "Crimson Text", serif;
+        color: #d4c4a0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-height: 100vh;
+        padding: 10px;
+      }
+
+      h1 {
+        font-family: "Cinzel", serif;
+        font-size: 1.8rem;
+        color: var(--gold);
+        text-shadow: 0 0 20px rgba(201, 168, 76, 0.5);
+        letter-spacing: 4px;
+        margin-bottom: 8px;
+      }
+
+      #turn-info {
+        font-family: "Cinzel", serif;
+        font-size: 0.85rem;
+        color: var(--gold-light);
+        margin-bottom: 8px;
+        letter-spacing: 2px;
+      }
+
+      /* Skill ban indicator */
+      #skill-ban-banner {
+        display: none;
+        background: linear-gradient(90deg, #3a0a0a, #1a0505, #3a0a0a);
+        border: 1px solid #8b0000;
+        border-radius: 4px;
+        padding: 4px 16px;
+        font-family: "Cinzel", serif;
+        font-size: 0.75rem;
+        color: #ff6666;
+        margin-bottom: 6px;
+        animation: bannerPulse 1.5s infinite;
+        letter-spacing: 1px;
+      }
+      #skill-ban-banner.active {
+        display: block;
+      }
+      @keyframes bannerPulse {
+        0%,
+        100% {
+          box-shadow: 0 0 5px rgba(255, 0, 0, 0.3);
+        }
+        50% {
+          box-shadow: 0 0 15px rgba(255, 0, 0, 0.6);
+        }
+      }
+
+      #main-layout {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+      }
+
+      /* LEFT PANEL - Shop */
+      #left-panel {
+        width: 200px;
+        min-height: 400px;
+        background: linear-gradient(180deg, #16120a 0%, #0d0d0d 100%);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 10px;
+        display: none;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      #left-panel h3 {
+        font-family: "Cinzel", serif;
+        color: var(--gold);
+        font-size: 0.9rem;
+        text-align: center;
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 6px;
+      }
+
+      .shop-item {
+        background: #1a1510;
+        border: 1px solid #3a2e1e;
+        border-radius: 4px;
+        padding: 8px;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+
+      .shop-item:hover {
+        border-color: var(--gold);
+        background: #251e12;
+      }
+
+      .shop-item .item-name {
+        font-family: "Cinzel", serif;
+        color: var(--gold-light);
+        font-size: 0.75rem;
+      }
+      .shop-item .item-price {
+        color: #ffd700;
+        font-size: 0.7rem;
+      }
+      .shop-item .item-desc {
+        color: #888;
+        font-size: 0.65rem;
+        margin-top: 3px;
+      }
+
+      #close-shop-btn {
+        background: #3a1010;
+        border: 1px solid #8b0000;
+        color: #ff6666;
+        padding: 4px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 0.7rem;
+        text-align: center;
+      }
+
+      /* BOARD AREA */
+      #board-area {
+        position: relative;
+      }
+
+      #board-container {
+        position: relative;
+        border: 3px solid var(--gold);
+        box-shadow:
+          0 0 30px rgba(201, 168, 76, 0.3),
+          inset 0 0 30px rgba(0, 0, 0, 0.5);
+        border-radius: 4px;
+      }
+
+      #board {
+        display: grid;
+        grid-template-columns: repeat(8, 64px);
+        grid-template-rows: repeat(8, 64px);
+      }
+
+      .cell {
+        width: 64px;
+        height: 64px;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background 0.15s;
+      }
+
+      .cell.dark {
+        background: var(--cell-dark);
+      }
+      .cell.light {
+        background: var(--cell-light);
+      }
+      .cell.selected {
+        background: rgba(255, 215, 0, 0.5) !important;
+      }
+      .cell.valid-move {
+        background: rgba(100, 200, 100, 0.4) !important;
+      }
+      .cell.valid-move::after {
+        content: "";
+        width: 20px;
+        height: 20px;
+        background: rgba(100, 220, 100, 0.6);
+        border-radius: 50%;
+        position: absolute;
+      }
+      .cell.skill-target {
+        background: rgba(255, 100, 100, 0.4) !important;
+        cursor: crosshair;
+      }
+      .cell.effect-highlight {
+        animation: pulse 0.5s ease-in-out;
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.5;
+          filter: brightness(2);
+        }
+      }
+
+      .cell-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        pointer-events: none;
+        z-index: 5;
+      }
+
+      /* Piece */
+      .piece {
+        width: 54px;
+        height: 54px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 28px;
+        position: relative;
+        z-index: 2;
+        transition: transform 0.15s;
+        user-select: none;
+        flex-direction: column;
+      }
+
+      .piece.black-piece {
+        background: radial-gradient(circle at 35% 35%, #2a2a4e, #0a0a1e);
+        border: 2px solid #4a4a8e;
+        box-shadow:
+          0 2px 8px rgba(0, 0, 0, 0.8),
+          inset 0 1px 2px rgba(100, 100, 200, 0.3);
+        color: #a0a0ff;
+        text-shadow: 0 0 8px rgba(100, 100, 255, 0.8);
+      }
+
+      .piece.white-piece {
+        background: radial-gradient(circle at 35% 35%, #f0e8d0, #c8b898);
+        border: 2px solid #a09070;
+        box-shadow:
+          0 2px 8px rgba(0, 0, 0, 0.5),
+          inset 0 1px 2px rgba(255, 255, 255, 0.5);
+        color: #5a4020;
+        text-shadow: 0 0 4px rgba(255, 200, 100, 0.5);
+      }
+
+      .piece:hover {
+        transform: scale(1.1);
+      }
+
+      .piece.dead {
+        display: none;
+      }
+
+      /* HP bar under piece */
+      .hp-bar-container {
+        position: absolute;
+        bottom: 2px;
+        left: 4px;
+        right: 4px;
+        height: 5px;
+        background: #333;
+        border-radius: 2px;
+        z-index: 10;
+      }
+
+      .hp-bar {
+        height: 100%;
+        border-radius: 2px;
+        transition: width 0.3s;
+        background: linear-gradient(90deg, #4caf50, #8bc34a);
+      }
+
+      .hp-text {
+        position: absolute;
+        bottom: 8px;
+        left: 0;
+        right: 0;
+        text-align: center;
+        font-size: 9px;
+        color: #fff;
+        font-family: "Cinzel", serif;
+        z-index: 11;
+        text-shadow: 1px 1px 2px #000;
+        pointer-events: none;
+      }
+
+      /* Shield icon on cell */
+      .shield-icon {
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        font-size: 14px;
+        z-index: 6;
+        animation: shieldPulse 2s infinite;
+      }
+      @keyframes shieldPulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.6;
+        }
+      }
+
+      .sword-icon {
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        font-size: 12px;
+        z-index: 6;
+        color: #ffd700;
+      }
+
+      /* Special markers */
+      .bounty-icon {
+        position: absolute;
+        top: 0;
+        right: 0;
+        font-size: 14px;
+        z-index: 8;
+        animation: bountyAnim 1s infinite;
+      }
+      @keyframes bountyAnim {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.2);
+        }
+      }
+
+      .immortal-icon {
+        position: absolute;
+        inset: 0;
+        border: 2px solid gold;
+        border-radius: 50%;
+        animation: immortalAnim 0.5s infinite alternate;
+        z-index: 7;
+      }
+      @keyframes immortalAnim {
+        0% {
+          box-shadow: 0 0 5px gold;
+        }
+        100% {
+          box-shadow:
+            0 0 15px gold,
+            0 0 30px gold;
+        }
+      }
+
+      /* Skill cell */
+      .skill-cell-marker {
+        position: absolute;
+        inset: 3px;
+        border: 2px solid var(--skill-ready);
+        border-radius: 4px;
+        animation: skillCellAnim 1.5s infinite;
+        z-index: 3;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+      }
+      @keyframes skillCellAnim {
+        0%,
+        100% {
+          box-shadow: 0 0 5px var(--skill-ready);
+        }
+        50% {
+          box-shadow: 0 0 20px var(--skill-ready);
+        }
+      }
+
+      .shop-cell-marker {
+        position: absolute;
+        inset: 3px;
+        border: 2px solid #ff9800;
+        border-radius: 4px;
+        animation: shopAnim 1.5s infinite;
+        z-index: 3;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+      }
+      @keyframes shopAnim {
+        0%,
+        100% {
+          box-shadow: 0 0 5px #ff9800;
+        }
+        50% {
+          box-shadow: 0 0 20px #ff9800;
+        }
+      }
+
+      /* RIGHT PANEL */
+      #right-panel {
+        width: 240px;
+        background: linear-gradient(180deg, #16120a 0%, #0d0d0d 100%);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 10px;
+        min-height: 512px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      #right-panel h3 {
+        font-family: "Cinzel", serif;
+        color: var(--gold);
+        font-size: 0.85rem;
+        text-align: center;
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 6px;
+      }
+
+      .stat-row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.75rem;
+        padding: 2px 0;
+      }
+
+      .stat-label {
+        color: #888;
+      }
+      .stat-value {
+        color: var(--gold-light);
+        font-weight: 600;
+      }
+
+      .skill-card {
+        background: #1a1510;
+        border: 1px solid #3a2e1e;
+        border-radius: 4px;
+        padding: 6px 8px;
+        cursor: pointer;
+        transition: all 0.2s;
+        position: relative;
+      }
+
+      .skill-card.ready {
+        border-color: var(--skill-ready);
+        box-shadow: 0 0 8px rgba(255, 215, 0, 0.3);
+        animation: skillReady 1.5s infinite;
+      }
+      @keyframes skillReady {
+        0%,
+        100% {
+          box-shadow: 0 0 8px rgba(255, 215, 0, 0.3);
+        }
+        50% {
+          box-shadow: 0 0 20px rgba(255, 215, 0, 0.7);
+        }
+      }
+
+      /* Skill card banned state when global skill already used */
+      .skill-card.global-banned {
+        opacity: 0.35;
+        cursor: not-allowed;
+        border-color: #5a1a1a !important;
+        animation: none !important;
+      }
+
+      .skill-card.locked {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+      .skill-card:hover:not(.locked):not(.global-banned) {
+        border-color: var(--gold);
+        background: #251e12;
+      }
+
+      .skill-name {
+        font-family: "Cinzel", serif;
+        font-size: 0.7rem;
+        color: var(--gold-light);
+        display: flex;
+        justify-content: space-between;
+      }
+
+      .skill-cd {
+        font-size: 0.65rem;
+        color: #888;
+        margin-top: 2px;
+      }
+
+      .skill-desc {
+        font-size: 0.6rem;
+        color: #666;
+        margin-top: 3px;
+        line-height: 1.3;
+      }
+
+      .skill-active-badge {
+        position: absolute;
+        top: 3px;
+        right: 3px;
+        background: #ffd700;
+        color: #000;
+        font-size: 0.55rem;
+        padding: 1px 4px;
+        border-radius: 3px;
+        font-family: "Cinzel", serif;
+      }
+
+      /* Gold display */
+      #gold-display {
+        display: flex;
+        gap: 20px;
+        justify-content: center;
+        font-family: "Cinzel", serif;
+        font-size: 0.8rem;
+        margin-bottom: 4px;
+      }
+
+      .gold-item {
+        color: var(--gold);
+      }
+
+      /* Log */
+      #battle-log {
+        width: 512px;
+        height: 80px;
+        background: #0a0a0a;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 6px 8px;
+        overflow-y: auto;
+        font-size: 0.65rem;
+        color: #888;
+        margin-top: 6px;
+      }
+
+      .log-entry {
+        padding: 1px 0;
+        border-bottom: 1px solid #111;
+      }
+      .log-kill {
+        color: #ff6666;
+      }
+      .log-skill {
+        color: #88aaff;
+      }
+      .log-shop {
+        color: #ff9800;
+      }
+      .log-pickup {
+        color: #88ff88;
+      }
+
+      /* Revival modal */
+      #modal-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.8);
+        z-index: 100;
+        align-items: center;
+        justify-content: center;
+      }
+
+      #modal-overlay.active {
+        display: flex;
+      }
+
+      #modal-box {
+        background: #16120a;
+        border: 2px solid var(--gold);
+        border-radius: 8px;
+        padding: 20px;
+        min-width: 300px;
+        text-align: center;
+      }
+
+      #modal-box h3 {
+        font-family: "Cinzel", serif;
+        color: var(--gold);
+        margin-bottom: 12px;
+      }
+
+      .modal-choices {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+
+      .modal-choice-btn {
+        background: #251e12;
+        border: 1px solid var(--gold);
+        color: var(--gold-light);
+        padding: 8px 16px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-family: "Cinzel", serif;
+        font-size: 0.8rem;
+        transition: all 0.2s;
+      }
+
+      .modal-choice-btn:hover {
+        background: var(--gold);
+        color: #000;
+      }
+
+      /* Cannon anim */
+      .cannon-shot {
+        position: absolute;
+        width: 8px;
+        height: 8px;
+        background: #ff6600;
+        border-radius: 50%;
+        z-index: 20;
+        animation: cannonAnim 0.4s ease-out forwards;
+        pointer-events: none;
+      }
+      @keyframes cannonAnim {
+        0% {
+          transform: scale(1);
+          opacity: 1;
+        }
+        100% {
+          transform: scale(3);
+          opacity: 0;
+        }
+      }
+
+      /* Fireball projectile */
+      .fireball {
+        position: absolute;
+        width: 36px;
+        height: 36px;
+        font-size: 26px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 50;
+        pointer-events: none;
+        filter: drop-shadow(0 0 8px #ff4400) drop-shadow(0 0 16px #ff8800);
+      }
+
+      .fireball-trail {
+        position: absolute;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: radial-gradient(circle, #ff8800, transparent);
+        z-index: 49;
+        pointer-events: none;
+        animation: trailFade 0.35s ease-out forwards;
+      }
+      @keyframes trailFade {
+        0% {
+          opacity: 0.9;
+          transform: scale(1);
+        }
+        100% {
+          opacity: 0;
+          transform: scale(0.2);
+        }
+      }
+
+      .fireball-impact {
+        position: absolute;
+        font-size: 42px;
+        z-index: 55;
+        pointer-events: none;
+        animation: impactAnim 0.55s ease-out forwards;
+        transform-origin: center;
+      }
+      @keyframes impactAnim {
+        0% {
+          opacity: 1;
+          transform: scale(0.5);
+        }
+        40% {
+          opacity: 1;
+          transform: scale(1.7);
+        }
+        100% {
+          opacity: 0;
+          transform: scale(2.4);
+        }
+      }
+
+      /* Lightning strike */
+      .lightning-center {
+        position: absolute;
+        z-index: 60;
+        pointer-events: none;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          rgba(180, 180, 255, 0.95) 0%,
+          rgba(100, 100, 255, 0.5) 40%,
+          transparent 70%
+        );
+        animation: lightningCenter 0.7s ease-out forwards;
+      }
+      @keyframes lightningCenter {
+        0% {
+          opacity: 0;
+          transform: scale(0.2);
+        }
+        15% {
+          opacity: 1;
+          transform: scale(1.3);
+        }
+        35% {
+          opacity: 1;
+          transform: scale(1);
+        }
+        100% {
+          opacity: 0;
+          transform: scale(1.5);
+        }
+      }
+
+      .lightning-bolt {
+        position: absolute;
+        z-index: 58;
+        pointer-events: none;
+        font-size: 36px;
+        filter: drop-shadow(0 0 6px #aaaaff) drop-shadow(0 0 14px #6666ff);
+        animation: boltStrike 0.55s ease-out forwards;
+        transform-origin: top center;
+      }
+      @keyframes boltStrike {
+        0% {
+          opacity: 0;
+          transform: scaleY(0.1) translateY(-30px);
+        }
+        20% {
+          opacity: 1;
+          transform: scaleY(1.1) translateY(0px);
+          filter: drop-shadow(0 0 18px #ffffff) drop-shadow(0 0 30px #8888ff);
+        }
+        50% {
+          opacity: 0.8;
+          transform: scaleY(1) translateY(0px);
+        }
+        100% {
+          opacity: 0;
+          transform: scaleY(1) translateY(0px);
+        }
+      }
+
+      .lightning-flash {
+        position: absolute;
+        z-index: 57;
+        pointer-events: none;
+        border-radius: 4px;
+        background: rgba(150, 150, 255, 0.25);
+        border: 1px solid rgba(180, 180, 255, 0.5);
+        animation: cellFlash 0.6s ease-out forwards;
+      }
+      @keyframes cellFlash {
+        0% {
+          opacity: 0;
+        }
+        20% {
+          opacity: 1;
+          background: rgba(180, 180, 255, 0.45);
+        }
+        60% {
+          opacity: 0.5;
+        }
+        100% {
+          opacity: 0;
+        }
+      }
+
+      .lightning-arc {
+        position: absolute;
+        z-index: 59;
+        pointer-events: none;
+        width: 3px;
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.9),
+          rgba(150, 150, 255, 0.6),
+          transparent
+        );
+        border-radius: 2px;
+        transform-origin: top center;
+        animation: arcAnim 0.5s ease-out forwards;
+      }
+      @keyframes arcAnim {
+        0% {
+          opacity: 0;
+          transform: scaleY(0) rotate(var(--arc-angle));
+        }
+        25% {
+          opacity: 1;
+          transform: scaleY(1) rotate(var(--arc-angle));
+          filter: drop-shadow(0 0 4px #ffffff);
+        }
+        100% {
+          opacity: 0;
+          transform: scaleY(1) rotate(var(--arc-angle));
+        }
+      }
+
+      /* Meteor animation */
+      .meteor-rock {
+        position: absolute;
+        font-size: 38px;
+        z-index: 70;
+        pointer-events: none;
+        filter: drop-shadow(0 0 10px #ff6600) drop-shadow(0 0 22px #ff3300);
+        animation: meteorFall 0.75s cubic-bezier(0.3, 0, 1, 0.8) forwards;
+      }
+      @keyframes meteorFall {
+        0% {
+          opacity: 0;
+          transform: rotate(-40deg) scale(0.4) translateY(0px);
+        }
+        15% {
+          opacity: 1;
+          transform: rotate(-40deg) scale(0.7) translateY(20px);
+        }
+        80% {
+          opacity: 1;
+          transform: rotate(-40deg) scale(1.1) translateY(0px);
+          filter: drop-shadow(0 0 20px #ffaa00) drop-shadow(0 0 40px #ff4400)
+            brightness(1.5);
+        }
+        100% {
+          opacity: 0;
+          transform: rotate(-40deg) scale(1.3) translateY(10px);
+        }
+      }
+
+      .meteor-trail-particle {
+        position: absolute;
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 69;
+        animation: meteorTrailFade 0.5s ease-out forwards;
+      }
+      @keyframes meteorTrailFade {
+        0% {
+          opacity: 0.9;
+          transform: scale(1);
+        }
+        100% {
+          opacity: 0;
+          transform: scale(0.1);
+        }
+      }
+
+      .meteor-crater {
+        position: absolute;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          rgba(255, 100, 0, 0.7) 0%,
+          rgba(200, 50, 0, 0.4) 40%,
+          transparent 70%
+        );
+        z-index: 68;
+        pointer-events: none;
+        animation: craterExpand 0.8s ease-out forwards;
+      }
+      @keyframes craterExpand {
+        0% {
+          opacity: 0;
+          transform: scale(0.1);
+        }
+        30% {
+          opacity: 1;
+          transform: scale(1.2);
+        }
+        70% {
+          opacity: 0.7;
+          transform: scale(1);
+        }
+        100% {
+          opacity: 0;
+          transform: scale(1.4);
+        }
+      }
+
+      .meteor-shockwave {
+        position: absolute;
+        border-radius: 50%;
+        border: 3px solid rgba(255, 150, 50, 0.8);
+        z-index: 67;
+        pointer-events: none;
+        animation: shockwaveExpand 0.7s ease-out forwards;
+      }
+      @keyframes shockwaveExpand {
+        0% {
+          opacity: 1;
+          transform: scale(0.2);
+        }
+        100% {
+          opacity: 0;
+          transform: scale(3.2);
+        }
+      }
+
+      .meteor-aoe-flash {
+        position: absolute;
+        z-index: 66;
+        pointer-events: none;
+        border-radius: 3px;
+        animation: aoeFlash 0.6s ease-out forwards;
+      }
+      @keyframes aoeFlash {
+        0% {
+          opacity: 0;
+          background: rgba(255, 120, 0, 0);
+        }
+        25% {
+          opacity: 1;
+          background: rgba(255, 120, 0, 0.5);
+        }
+        100% {
+          opacity: 0;
+          background: rgba(255, 60, 0, 0);
+        }
+      }
+
+      .meteor-debris {
+        position: absolute;
+        font-size: 14px;
+        z-index: 71;
+        pointer-events: none;
+        animation: debrisFly 0.7s ease-out forwards;
+      }
+      @keyframes debrisFly {
+        0% {
+          opacity: 1;
+          transform: translate(0, 0) scale(1);
+        }
+        100% {
+          opacity: 0;
+          transform: translate(var(--dx), var(--dy)) scale(0.3);
+        }
+      }
+
+      .damage-float {
+        position: absolute;
+        z-index: 30;
+        font-family: "Cinzel", serif;
+        font-weight: 900;
+        font-size: 0.9rem;
+        color: #ff4444;
+        text-shadow: 1px 1px 3px #000;
+        pointer-events: none;
+        animation: floatUp 1.2s ease-out forwards;
+      }
+      @keyframes floatUp {
+        0% {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+        100% {
+          opacity: 0;
+          transform: translateY(-40px) scale(1.3);
+        }
+      }
+
+      .heal-float {
+        color: #44ff88;
+      }
+
+      #piece-name-display {
+        font-family: "Cinzel", serif;
+        color: var(--gold);
+        font-size: 0.9rem;
+        text-align: center;
+        border-bottom: 1px solid #3a2e1e;
+        padding-bottom: 4px;
+      }
+
+      .piece-status-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin: 4px 0;
+      }
+
+      .status-tag {
+        background: #1a2030;
+        border: 1px solid #2a3a5a;
+        border-radius: 3px;
+        padding: 1px 5px;
+        font-size: 0.6rem;
+        color: #88aaff;
+      }
+
+      .status-tag.fire {
+        background: #2a1000;
+        border-color: #ff4400;
+        color: #ff8844;
+      }
+      .status-tag.gold {
+        background: #2a1a00;
+        border-color: #cc8800;
+        color: #ffd700;
+      }
+
+      #no-piece-msg {
+        color: #444;
+        font-size: 0.75rem;
+        text-align: center;
+        margin-top: 20px;
+        font-style: italic;
+      }
+
+      /* Piece movement indicator */
+      .turn-indicator {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        margin-right: 6px;
+      }
+
+      .burn-overlay {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          rgba(255, 80, 0, 0.4),
+          transparent 70%
+        );
+        z-index: 6;
+        pointer-events: none;
+        animation: burnAnim 0.5s infinite alternate;
+      }
+      @keyframes burnAnim {
+        0% {
+          opacity: 0.4;
+        }
+        100% {
+          opacity: 1;
+        }
+      }
+
+      /* ── ONLINE LOBBY ─────────────────────────────────────── */
+      #lobby-screen {
+        position: fixed;
+        inset: 0;
+        z-index: 200;
+        background: #080a0f;
+        background-image:
+          radial-gradient(ellipse at 20% 20%, #1a1200 0%, transparent 50%),
+          radial-gradient(ellipse at 80% 80%, #0a1520 0%, transparent 50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+      }
+
+      #lobby-screen h1 {
+        margin-bottom: 0;
+      }
+
+      .lobby-box {
+        background: linear-gradient(180deg, #16120a, #0d0d0d);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 28px 36px;
+        width: 380px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        text-align: center;
+      }
+
+      .lobby-box h2 {
+        font-family: "Cinzel", serif;
+        color: var(--gold);
+        font-size: 1rem;
+        letter-spacing: 2px;
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 10px;
+      }
+
+      .lobby-btn {
+        font-family: "Cinzel", serif;
+        font-size: 0.85rem;
+        padding: 10px 20px;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.2s;
+        letter-spacing: 1px;
+      }
+
+      .lobby-btn.primary {
+        background: linear-gradient(135deg, #2a1f08, #1a1200);
+        border: 1px solid var(--gold);
+        color: var(--gold-light);
+      }
+      .lobby-btn.primary:hover {
+        background: var(--gold);
+        color: #000;
+      }
+
+      .lobby-btn.secondary {
+        background: #111;
+        border: 1px solid #444;
+        color: #888;
+      }
+      .lobby-btn.secondary:hover {
+        border-color: #888;
+        color: #ccc;
+      }
+
+      .lobby-btn.danger {
+        background: #1a0505;
+        border: 1px solid #8b0000;
+        color: #ff6666;
+      }
+
+      .lobby-input {
+        font-family: "Cinzel", serif;
+        font-size: 0.9rem;
+        background: #0a0a0a;
+        border: 1px solid #3a2e1e;
+        border-radius: 6px;
+        padding: 10px 14px;
+        color: var(--gold-light);
+        text-align: center;
+        letter-spacing: 3px;
+        width: 100%;
+        outline: none;
+        transition: border-color 0.2s;
+      }
+      .lobby-input:focus {
+        border-color: var(--gold);
+      }
+      .lobby-input::placeholder {
+        color: #444;
+        letter-spacing: 1px;
+      }
+
+      .room-id-display {
+        font-family: "Cinzel", serif;
+        font-size: 1.4rem;
+        color: var(--gold);
+        letter-spacing: 6px;
+        background: #0a0808;
+        border: 1px solid var(--gold);
+        border-radius: 6px;
+        padding: 12px;
+        cursor: pointer;
+        transition: all 0.2s;
+        user-select: all;
+      }
+      .room-id-display:hover {
+        background: #1a1200;
+        box-shadow: 0 0 12px rgba(201, 168, 76, 0.3);
+      }
+
+      .lobby-status {
+        font-size: 0.75rem;
+        color: #888;
+        font-family: "Crimson Text", serif;
+        min-height: 18px;
+      }
+      .lobby-status.ok {
+        color: #44ff88;
+      }
+      .lobby-status.err {
+        color: #ff6666;
+      }
+      .lobby-status.wait {
+        color: var(--gold);
+        animation: statusPulse 1.2s infinite;
+      }
+      @keyframes statusPulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.4;
+        }
+      }
+
+      #online-indicator {
+        position: fixed;
+        top: 8px;
+        right: 12px;
+        font-family: "Cinzel", serif;
+        font-size: 0.65rem;
+        color: #44ff88;
+        background: #0a1a0a;
+        border: 1px solid #1a4a1a;
+        border-radius: 4px;
+        padding: 3px 8px;
+        z-index: 150;
+        display: none;
+      }
+
+      #lobby-btn-open {
+        position: fixed;
+        top: 8px;
+        left: 12px;
+        font-family: "Cinzel", serif;
+        font-size: 0.65rem;
+        color: var(--gold);
+        background: #16120a;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 3px 8px;
+        z-index: 150;
+        cursor: pointer;
+        display: none;
+      }
+
+      .divider {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #333;
+        font-size: 0.7rem;
+      }
+      .divider::before,
+      .divider::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: #2a2a2a;
+      }
+
+      scrollbar-width: thin;
+      scrollbar-color: var(--gold) #111;
+    </style>
+  </head>
+  <body>
+    <!-- LOBBY SCREEN -->
+    <div id="lobby-screen">
+      <h1>⚔ CỜ VUA CHIẾN THUẬT ⚔</h1>
+      <div class="lobby-box" id="lobby-main">
+        <h2>🌐 CHƠI ONLINE</h2>
+        <button class="lobby-btn primary" onclick="lobbyCreateRoom()">
+          ✦ Tạo phòng mới
+        </button>
+        <div class="divider">hoặc</div>
+        <input
+          class="lobby-input"
+          id="join-code-input"
+          placeholder="Nhập mã phòng..."
+          maxlength="6"
+          oninput="this.value = this.value.toUpperCase()"
+        />
+        <button class="lobby-btn primary" onclick="lobbyJoinRoom()">
+          ⚔ Tham gia phòng
+        </button>
+        <div class="divider">hoặc</div>
+        <button class="lobby-btn secondary" onclick="startOffline()">
+          👥 Chơi offline (2 người cùng máy)
+        </button>
+        <div class="lobby-status" id="lobby-status">
+          Đang kết nối máy chủ...
+        </div>
+      </div>
+
+      <!-- Waiting room after create -->
+      <div class="lobby-box" id="lobby-waiting" style="display: none">
+        <h2>⏳ CHỜ NGƯỜI CHƠI 2</h2>
+        <div style="font-size: 0.75rem; color: #888">
+          Chia sẻ mã phòng này cho đối thủ:
+        </div>
+        <div
+          class="room-id-display"
+          id="room-id-show"
+          onclick="copyRoomId()"
+          title="Click để copy"
+        >
+          ——
+        </div>
+        <div style="font-size: 0.65rem; color: #555">Click vào mã để copy</div>
+        <div class="lobby-status wait" id="waiting-status">
+          ⏳ Đang chờ người chơi 2 tham gia...
+        </div>
+        <button class="lobby-btn danger" onclick="lobbyCancel()">✕ Hủy</button>
+      </div>
+    </div>
+
+    <!-- Online indicator (hiện khi đang chơi) -->
+    <div id="online-indicator">🟢 ONLINE</div>
+    <button id="lobby-btn-open" onclick="showLobby()">🌐 Online</button>
+
+    <h1>⚔ CỜ VUA CHIẾN THUẬT ⚔</h1>
+    <div id="turn-info">
+      Lượt 1 —
+      <span
+        class="turn-indicator"
+        id="turn-dot"
+        style="background: #aaaaff"
+      ></span
+      ><span id="turn-text">Quân ĐEN đi trước</span> &nbsp;|&nbsp; 🎯 Kỹ năng
+      đang chọn: <span id="active-skill-label">—</span>
+    </div>
+
+    <!-- Skill ban banner -->
+    <div id="skill-ban-banner">
+      🚫 Kỹ năng đã được sử dụng trong lượt này — Chờ đến lượt mới!
+    </div>
+
+    <div id="gold-display">
+      <span class="gold-item">⚫ Vàng Đen: <span id="gold-black">0</span></span>
+      <span class="gold-item"
+        >⚪ Vàng Trắng: <span id="gold-white">0</span></span
+      >
+    </div>
+
+    <div id="main-layout">
+      <!-- LEFT PANEL (shop) -->
+      <div id="left-panel">
+        <h3>🏪 CỬA HÀNG</h3>
+        <div
+          id="shop-gold-info"
+          style="font-size: 0.7rem; color: #aaa; text-align: center"
+        ></div>
+        <div class="shop-item" onclick="buyItem('sword')">
+          <div class="item-name">⚔ Kiếm</div>
+          <div class="item-price">80 Vàng</div>
+          <div class="item-desc">+25% sát thương vĩnh viễn</div>
+        </div>
+        <div class="shop-item" onclick="buyItem('armor')">
+          <div class="item-name">🛡 Áo Giáp</div>
+          <div class="item-price">100 Vàng</div>
+          <div class="item-desc">-20% sát thương nhận vào</div>
+        </div>
+        <div class="shop-item" onclick="buyItem('revive')">
+          <div class="item-name">💫 Thẻ Hồi Sinh</div>
+          <div class="item-price">300 Vàng</div>
+          <div class="item-desc">Hồi sinh 1 đồng minh bất kỳ (1 lần)</div>
+        </div>
+        <div class="shop-item" onclick="buyItem('bomb')">
+          <div class="item-name">💣 Bom</div>
+          <div class="item-price">120 Vàng</div>
+          <div class="item-desc">Phát nổ 3×3 khi chết tại vị trí shop</div>
+        </div>
+        <div id="close-shop-btn" onclick="closeShop()">✕ Đóng cửa hàng [O]</div>
+      </div>
+
+      <!-- BOARD -->
+      <div id="board-area">
+        <div id="board-container">
+          <div id="board"></div>
+        </div>
+        <div id="battle-log"></div>
+      </div>
+
+      <!-- RIGHT PANEL -->
+      <div id="right-panel">
+        <h3>📊 THÔNG SỐ QUÂN</h3>
+        <div id="no-piece-msg">— Nhấn vào quân để xem thông số —</div>
+        <div id="piece-stats" style="display: none">
+          <div id="piece-name-display"></div>
+          <div style="margin-top: 6px">
+            <div class="stat-row">
+              <span class="stat-label">❤ Máu</span
+              ><span class="stat-value" id="stat-hp"></span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">⚔ Sát thương</span
+              ><span class="stat-value" id="stat-atk"></span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">📍 Vị trí</span
+              ><span class="stat-value" id="stat-pos"></span>
+            </div>
+          </div>
+          <div id="piece-status-area" class="piece-status-tags"></div>
+          <div
+            id="skills-area"
+            style="
+              margin-top: 6px;
+              display: flex;
+              flex-direction: column;
+              gap: 5px;
+            "
+          ></div>
+        </div>
+        <div
+          style="
+            margin-top: auto;
+            border-top: 1px solid #3a2e1e;
+            padding-top: 8px;
+          "
+        >
+          <div
+            style="
+              font-family: &quot;Cinzel&quot;, serif;
+              font-size: 0.7rem;
+              color: #666;
+              text-align: center;
+            "
+            id="next-event-info"
+          ></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal -->
+    <div id="modal-overlay">
+      <div id="modal-box">
+        <h3 id="modal-title">Chọn quân hồi sinh</h3>
+        <div class="modal-choices" id="modal-choices"></div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      //  CONSTANTS & PIECE DEFINITIONS
+      // ============================================================
+      const PIECE_TYPES = {
+        pawn: { name: "Tốt", emoji: "♟", hp: 50, atk: 25 },
+        rook: { name: "Xe", emoji: "♜", hp: 250, atk: 30 },
+        bishop: { name: "Tượng", emoji: "♝", hp: 85, atk: 55 },
+        knight: { name: "Mã", emoji: "♞", hp: 110, atk: 40 },
+        queen: { name: "Hậu", emoji: "♛", hp: 300, atk: 50 },
+        king: { name: "Vua", emoji: "♚", hp: 500, atk: 10 },
+      };
+
+      // Skills definition
+      const SKILLS = {
+        pawn: [
+          {
+            id: "pawn_s1",
+            name: "Khiên bảo vệ",
+            cd: 3,
+            desc: "Tạo khiên giảm 20% sát thương trong 3 lượt",
+            type: "self",
+          },
+          {
+            id: "pawn_s2",
+            name: "Kiếm x2",
+            cd: 3,
+            desc: "*2 sát thương trong 3 lượt",
+            type: "self",
+          },
+          {
+            id: "pawn_s3",
+            name: "Chém phạm vi",
+            cd: 5,
+            desc: "Chém 1×3 phía trước gây 25 sát thương",
+            type: "aoe_front",
+          },
+        ],
+        rook: [
+          {
+            id: "rook_s1",
+            name: "Pháo bắn",
+            cd: 5,
+            desc: "Bắn pháo theo 4 hướng hàng/cột, gây 50 sát thương cho địch đầu tiên mỗi hướng",
+            type: "aoe_random",
+          },
+          {
+            id: "rook_s2",
+            name: "Lá chắn",
+            cd: 8,
+            desc: "Lá chắn 100HP phạm vi 3×3",
+            type: "shield_aoe",
+          },
+          {
+            id: "rook_s3",
+            name: "Bất tử",
+            cd: 10,
+            desc: "Bất tử 2 lượt",
+            type: "self",
+          },
+        ],
+        bishop: [
+          {
+            id: "bishop_s1",
+            name: "Cầu lửa",
+            cd: 4,
+            desc: "Bắn cầu lửa thẳng phía trước 5×1 gây 30+5/lượt thiêu đốt (5 lượt)",
+            type: "projectile",
+          },
+          {
+            id: "bishop_s2",
+            name: "Giật sét",
+            cd: 9,
+            desc: "Gây 50 sát thương tất cả địch 3×3 quanh",
+            type: "aoe_self",
+          },
+          {
+            id: "bishop_s3",
+            name: "Thiên thạch",
+            cd: 15,
+            desc: "Thiên thạch xuống vị trí chỉ định: 80+5/lượt, phạm vi 3×3 gây 20. Mở khóa khi diệt 1 tượng địch",
+            type: "target_cell",
+            unlockCondition: "kill_enemy_bishop",
+          },
+        ],
+        knight: [
+          {
+            id: "knight_p1",
+            name: "[Nội tại] Dẫm đạp",
+            cd: 1,
+            desc: "Khi di chuyển L, gây 20 nổ cho địch trên đường đi",
+            type: "passive",
+          },
+          {
+            id: "knight_s1",
+            name: "Dịch chuyển",
+            cd: 6,
+            desc: "Dịch chuyển ngẫu nhiên, +30% sát thương 3 lượt",
+            type: "teleport",
+          },
+          {
+            id: "knight_s2",
+            name: "Đổi vị trí",
+            cd: 4,
+            desc: "Đổi vị trí với quân bất kỳ 3×3. Đồng minh: hồi 5HP/lượt×5, Địch: +5% sát thương/lượt×5",
+            type: "swap",
+          },
+        ],
+        queen: [
+          {
+            id: "queen_p1",
+            name: "[Nội tại] Chiến thắng",
+            cd: 0,
+            desc: "Mỗi kill +5% sát thương",
+            type: "passive",
+          },
+          {
+            id: "queen_s1",
+            name: "Hồi phục đội",
+            cd: 10,
+            desc: "Hồi 50 máu cho toàn bộ đồng minh",
+            type: "heal_all",
+          },
+          {
+            id: "queen_s2",
+            name: "Cuồng Chiến",
+            cd: 2,
+            desc: "×2 sát thương trong 2 lượt",
+            type: "self",
+          },
+        ],
+        king: [
+          {
+            id: "king_s1",
+            name: "Máu tăng cường",
+            cd: 8,
+            desc: "+200 HP tối đa trong 3 lượt",
+            type: "self",
+          },
+          {
+            id: "king_s2",
+            name: "Triệu hồi Tốt",
+            cd: 12,
+            desc: "Triệu hồi 3 Tốt quanh 3×3. Nếu đầy: khiên 50HP cho đồng minh 3×3",
+            type: "summon",
+          },
+          {
+            id: "king_s3",
+            name: "Truy nã",
+            cd: 20,
+            desc: "Đặt ký hiệu truy nã lên quân địch ngẫu nhiên. Tiêu diệt để nhận vàng",
+            type: "bounty",
+          },
+        ],
+      };
+
+      const BOUNTY_GOLD = {
+        pawn: 50,
+        rook: 100,
+        bishop: 100,
+        knight: 150,
+        queen: 250,
+        king: 0,
+      };
+
+      let globalTurn = 1;
+      let currentSide = "black";
+      let blackMoved = false;
+      let whiteMoved = false;
+      let selectedPiece = null;
+      let validMoves = [];
+      let activeSkill = null;
+      let hoveredPiece = null;
+      let gold = { black: 0, white: 0 };
+      let shopActivePiece = null;
+      let gameOver = false;
+
+      // ============================================================
+      //  SKILL LIMIT: Each SIDE can only use 1 skill per global turn
+      // ============================================================
+      let skillUsedThisTurn = { black: false, white: false };
+
+      let nextSkillCellTurn = 8;
+      let nextShopTurn = 10;
+
+      let pidCounter = 0;
+      function newPid() {
+        return ++pidCounter;
+      }
+
+      let board = Array.from({ length: 8 }, () => Array(8).fill(null));
+      let pieces = [];
+
+      // ============================================================
+      //  PIECE FACTORY
+      // ============================================================
+      function createPiece(type, side, row, col) {
+        const base = PIECE_TYPES[type];
+        const skillDefs = SKILLS[type];
+        const p = {
+          id: newPid(),
+          type,
+          side,
+          row,
+          col,
+          hp: base.hp,
+          maxHp: base.hp,
+          baseAtk: base.atk,
+          atk: base.atk,
+          dead: false,
+          shieldTurns: 0,
+          swordTurns: 0,
+          immortalTurns: 0,
+          burnTurns: 0,
+          burnDmg: 5,
+          cannonTurns: 0,
+          shieldHp: 0,
+          shieldAoeTurns: 0,
+          bishopMeteorUnlocked: false,
+          bountyMark: false,
+          knightDmgBuff: 0,
+          knightDmgBuffTurns: 0,
+          knightRegen: 0,
+          knightRegenTurns: 0,
+          queenKillStacks: 0,
+          queenDoubleDmgTurns: 0,
+          kingBonusHpTurns: 0,
+          hasSword: false,
+          hasArmor: false,
+          hasReviveCard: false,
+          hasBomb: false,
+          bombShopPos: null,
+          skillCDs: skillDefs.map(() => 0),
+          skillUsedThisTurn: false,
+          skillUnlocked: skillDefs.map((s) => {
+            if (s.unlockCondition) return false;
+            return true;
+          }),
+          doubleMoveActive: false,
+          moveCount: 0,
+        };
+        return p;
+      }
+
+      // ============================================================
+      //  INITIAL BOARD SETUP
+      // ============================================================
+      function setupBoard() {
+        pieces = [];
+        board = Array.from({ length: 8 }, () => Array(8).fill(null));
+
+        const backRow = [
+          "rook",
+          "knight",
+          "bishop",
+          "queen",
+          "king",
+          "bishop",
+          "knight",
+          "rook",
+        ];
+
+        for (let c = 0; c < 8; c++) {
+          const bp = createPiece(backRow[c], "black", 0, c);
+          const bpawn = createPiece("pawn", "black", 1, c);
+          const wp = createPiece(backRow[c], "white", 7, c);
+          const wpawn = createPiece("pawn", "white", 6, c);
+          pieces.push(bp, bpawn, wp, wpawn);
+          board[0][c] = bp;
+          board[1][c] = bpawn;
+          board[7][c] = wp;
+          board[6][c] = wpawn;
+        }
+      }
+
+      // ============================================================
+      //  BOARD RENDERING
+      // ============================================================
+      const boardEl = document.getElementById("board");
+
+      function renderBoard() {
+        boardEl.innerHTML = "";
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            const cell = document.createElement("div");
+            cell.className = "cell " + ((r + c) % 2 === 0 ? "light" : "dark");
+            cell.dataset.row = r;
+            cell.dataset.col = c;
+
+            if (skillCells.some((sc) => sc.row === r && sc.col === c)) {
+              const mk = document.createElement("div");
+              mk.className = "skill-cell-marker";
+              mk.textContent = skillCells.find(
+                (sc) => sc.row === r && sc.col === c,
+              ).icon;
+              cell.appendChild(mk);
+            }
+            if (shopCells.some((sc) => sc.row === r && sc.col === c)) {
+              const mk = document.createElement("div");
+              mk.className = "shop-cell-marker";
+              mk.innerHTML =
+                '🏪<span style="font-size:8px;display:block;font-family:Cinzel,serif;color:#ff9800">[O]</span>';
+              cell.appendChild(mk);
+            }
+
+            const p = board[r][c];
+            if (p && !p.dead) {
+              const pEl = document.createElement("div");
+              pEl.className = `piece ${p.side}-piece`;
+              pEl.dataset.pid = p.id;
+              pEl.textContent = PIECE_TYPES[p.type].emoji;
+
+              if (p.immortalTurns > 0) {
+                const iv = document.createElement("div");
+                iv.className = "immortal-icon";
+                pEl.appendChild(iv);
+              }
+              if (p.bountyMark) {
+                const bv = document.createElement("div");
+                bv.className = "bounty-icon";
+                bv.textContent = "🎯";
+                pEl.appendChild(bv);
+              }
+              if (p.burnTurns > 0) {
+                const bv = document.createElement("div");
+                bv.className = "burn-overlay";
+                pEl.appendChild(bv);
+              }
+
+              if (p.swordTurns > 0) {
+                const sv = document.createElement("div");
+                sv.className = "sword-icon";
+                sv.textContent = "⚔";
+                cell.appendChild(sv);
+              }
+              if (p.shieldTurns > 0) {
+                const shv = document.createElement("div");
+                shv.className = "shield-icon";
+                shv.textContent = "🛡";
+                cell.appendChild(shv);
+              }
+
+              const hpBar = document.createElement("div");
+              hpBar.className = "hp-bar-container";
+              const hpFill = document.createElement("div");
+              hpFill.className = "hp-bar";
+              hpFill.style.width = Math.max(0, (p.hp / p.maxHp) * 100) + "%";
+              if (p.hp / p.maxHp < 0.3)
+                hpFill.style.background =
+                  "linear-gradient(90deg,#e53935,#ff6b6b)";
+              else if (p.hp / p.maxHp < 0.6)
+                hpFill.style.background =
+                  "linear-gradient(90deg,#ff9800,#ffcc02)";
+              hpBar.appendChild(hpFill);
+              cell.appendChild(hpBar);
+
+              const hpText = document.createElement("div");
+              hpText.className = "hp-text";
+              hpText.textContent = Math.ceil(p.hp);
+              cell.appendChild(hpText);
+
+              cell.appendChild(pEl);
+            }
+
+            if (
+              selectedPiece &&
+              selectedPiece.row === r &&
+              selectedPiece.col === c
+            )
+              cell.classList.add("selected");
+            if (validMoves.some((m) => m.row === r && m.col === c))
+              cell.classList.add("valid-move");
+            if (skillTargetCells.some((m) => m.row === r && m.col === c))
+              cell.classList.add("skill-target");
+
+            cell.addEventListener("click", () => onCellClick(r, c));
+            boardEl.appendChild(cell);
+          }
+        }
+        updateNextEventInfo();
+        updateSkillBanBanner();
+      }
+
+      // ============================================================
+      //  SKILL BAN BANNER UI
+      // ============================================================
+      function updateSkillBanBanner() {
+        const banner = document.getElementById("skill-ban-banner");
+        const blackBanned = skillUsedThisTurn.black;
+        const whiteBanned = skillUsedThisTurn.white;
+        if (blackBanned || whiteBanned) {
+          banner.classList.add("active");
+          const parts = [];
+          if (blackBanned) parts.push("⚫ Đen đã dùng kỹ năng");
+          if (whiteBanned) parts.push("⚪ Trắng đã dùng kỹ năng");
+          banner.textContent = "🚫 " + parts.join(" | ") + " — Chờ lượt mới!";
+        } else {
+          banner.classList.remove("active");
+        }
+      }
+
+      // ============================================================
+      //  SKILL & SHOP CELLS
+      // ============================================================
+      let skillCells = [];
+      let shopCells = [];
+
+      const SKILL_CELL_EFFECTS = [
+        { type: "atk_boost", icon: "⚡", label: "+50% ATK 3 lượt", turns: 3 },
+        { type: "heal_pct", icon: "💚", label: "Hồi 30% máu", turns: 2 },
+        { type: "double_move", icon: "🌀", label: "Di chuyển 2 lần", turns: 1 },
+        { type: "immortal", icon: "✨", label: "Bất tử 1 lượt", turns: 1 },
+      ];
+
+      function spawnSkillCell() {
+        const empty = getEmptyCells();
+        if (empty.length === 0) return;
+        const pos = empty[Math.floor(Math.random() * empty.length)];
+        const effect =
+          SKILL_CELL_EFFECTS[
+            Math.floor(Math.random() * SKILL_CELL_EFFECTS.length)
+          ];
+        skillCells.push({
+          row: pos.row,
+          col: pos.col,
+          effect,
+          icon: effect.icon,
+        });
+        addLog(
+          `✨ Ô kỹ năng [${effect.label}] xuất hiện tại (${pos.row + 1},${pos.col + 1})`,
+          "log-pickup",
+        );
+      }
+
+      function spawnShopCell() {
+        const empty = getEmptyCells();
+        if (empty.length === 0) return;
+        const pos = empty[Math.floor(Math.random() * empty.length)];
+        shopCells.push({ row: pos.row, col: pos.col });
+        addLog(
+          `🏪 Cửa hàng xuất hiện tại (${pos.row + 1},${pos.col + 1})`,
+          "log-shop",
+        );
+      }
+
+      function getEmptyCells() {
+        const cells = [];
+        for (let r = 0; r < 8; r++)
+          for (let c = 0; c < 8; c++) {
+            if (!board[r][c]) {
+              const notSkill = !skillCells.some(
+                (s) => s.row === r && s.col === c,
+              );
+              const notShop = !shopCells.some(
+                (s) => s.row === r && s.col === c,
+              );
+              if (notSkill && notShop) cells.push({ row: r, col: c });
+            }
+          }
+        return cells;
+      }
+
+      // ============================================================
+      //  MOVEMENT LOGIC
+      // ============================================================
+      function getValidMoves(p) {
+        const moves = [];
+        const { row, col, type, side } = p;
+        const enemy = side === "black" ? "white" : "black";
+
+        function addMove(r, c, canCapture = true) {
+          if (r < 0 || r > 7 || c < 0 || c > 7) return;
+          const target = board[r][c];
+          if (!target) {
+            moves.push({ row: r, col: c });
+            return;
+          }
+          if (target.side === enemy && canCapture)
+            moves.push({ row: r, col: c, capture: true });
+        }
+
+        function addSlide(dr, dc) {
+          let r = row + dr,
+            c = col + dc;
+          while (r >= 0 && r < 8 && c >= 0 && c < 8) {
+            const t = board[r][c];
+            if (!t) {
+              moves.push({ row: r, col: c });
+              r += dr;
+              c += dc;
+            } else {
+              if (t.side === enemy)
+                moves.push({ row: r, col: c, capture: true });
+              break;
+            }
+          }
+        }
+
+        switch (type) {
+          case "pawn": {
+            const dir = side === "black" ? 1 : -1;
+            const nr = row + dir;
+            if (nr >= 0 && nr < 8) {
+              if (!board[nr][col]) {
+                moves.push({ row: nr, col: col });
+                const startRow = side === "black" ? 1 : 6;
+                if (row === startRow && !board[nr + dir]?.[col])
+                  moves.push({ row: nr + dir, col: col });
+              }
+              [-1, 1].forEach((dc) => {
+                const nc = col + dc;
+                if (
+                  nc >= 0 &&
+                  nc < 8 &&
+                  board[nr][nc] &&
+                  board[nr][nc].side === enemy
+                )
+                  moves.push({ row: nr, col: nc, capture: true });
+              });
+            }
+            break;
+          }
+          case "rook":
+            [
+              [1, 0],
+              [-1, 0],
+              [0, 1],
+              [0, -1],
+            ].forEach(([dr, dc]) => addSlide(dr, dc));
+            break;
+          case "bishop":
+            [
+              [1, 1],
+              [1, -1],
+              [-1, 1],
+              [-1, -1],
+            ].forEach(([dr, dc]) => addSlide(dr, dc));
+            break;
+          case "knight": {
+            const jumps = [
+              [-2, -1],
+              [-2, 1],
+              [-1, -2],
+              [-1, 2],
+              [1, -2],
+              [1, 2],
+              [2, -1],
+              [2, 1],
+            ];
+            jumps.forEach(([dr, dc]) => addMove(row + dr, col + dc));
+            break;
+          }
+          case "queen":
+            [
+              [1, 0],
+              [-1, 0],
+              [0, 1],
+              [0, -1],
+              [1, 1],
+              [1, -1],
+              [-1, 1],
+              [-1, -1],
+            ].forEach(([dr, dc]) => addSlide(dr, dc));
+            break;
+          case "king":
+            [
+              [1, 0],
+              [-1, 0],
+              [0, 1],
+              [0, -1],
+              [1, 1],
+              [1, -1],
+              [-1, 1],
+              [-1, -1],
+            ].forEach(([dr, dc]) => addMove(row + dr, col + dc));
+            break;
+        }
+        return moves;
+      }
+
+      // ============================================================
+      //  DAMAGE / HEAL
+      // ============================================================
+      function dealDamage(attacker, target, dmg, ignoreDefense = false) {
+        if (target.dead) return;
+        if (target.immortalTurns > 0) {
+          showFloat(target.row, target.col, "IMMUNE", "#ffd700");
+          return;
+        }
+
+        let finalDmg = dmg;
+        if (!ignoreDefense) {
+          if (target.shieldTurns > 0) finalDmg *= 0.8;
+          if (target.hasArmor) finalDmg *= 0.8;
+          if (target.shieldHp > 0 && attacker) {
+            const absorbed = Math.min(target.shieldHp, finalDmg);
+            target.shieldHp -= absorbed;
+            finalDmg -= absorbed;
+            if (target.shieldHp <= 0) {
+              target.shieldHp = 0;
+              target.shieldAoeTurns = 0;
+            }
+          }
+        }
+
+        finalDmg = Math.ceil(finalDmg);
+        if (finalDmg <= 0) return;
+        target.hp -= finalDmg;
+        showFloat(target.row, target.col, `-${finalDmg}`);
+
+        if (target.hp <= 0) {
+          killPiece(target, attacker);
+        }
+      }
+
+      function healPiece(p, amount) {
+        if (p.dead) return;
+        const healed = Math.min(amount, p.maxHp - p.hp);
+        p.hp += healed;
+        if (healed > 0)
+          showFloat(p.row, p.col, `+${Math.ceil(healed)}`, "#44ff88", true);
+      }
+
+      function killPiece(p, killer) {
+        p.dead = true;
+        addLog(
+          `💀 ${p.side === "black" ? "⚫" : "⚪"} ${PIECE_TYPES[p.type].name} bị tiêu diệt${killer ? " bởi " + PIECE_TYPES[killer.type].name : ""}`,
+          "log-kill",
+        );
+
+        if (p.bountyMark && killer) {
+          const bonus = BOUNTY_GOLD[p.type] || 0;
+          if (bonus > 0) {
+            gold[killer.side] += bonus;
+            addLog(
+              `🎯 Truy nã! ${killer.side === "black" ? "Đen" : "Trắng"} nhận ${bonus} vàng!`,
+              "log-shop",
+            );
+            updateGoldDisplay();
+          }
+        }
+
+        if (killer && killer.type === "queen") {
+          killer.queenKillStacks++;
+          killer.atk = Math.ceil(
+            killer.baseAtk * (1 + killer.queenKillStacks * 0.05),
+          );
+          if (killer.hasSword) killer.atk = Math.ceil(killer.atk * 1.25);
+        }
+
+        if (p.type === "bishop") {
+          pieces
+            .filter(
+              (q) => q.side === killer?.side && q.type === "bishop" && !q.dead,
+            )
+            .forEach((b) => {
+              b.bishopMeteorUnlocked = true;
+              b.skillUnlocked[2] = true;
+            });
+        }
+
+        if (p.hasBomb && p.bombShopPos) {
+          const { row, col } = p.bombShopPos;
+          if (p.row === row && p.col === col) {
+            addLog(`💥 BOM phát nổ tại (${row + 1},${col + 1})!`, "log-kill");
+            explodeAoe(row, col, 3, 50, p, null, p.side);
+          }
+        }
+
+        board[p.row][p.col] = null;
+        p.row = -1;
+        p.col = -1;
+
+        if (p.type === "king") {
+          gameOver = true;
+          const winner = p.side === "black" ? "TRẮNG" : "ĐEN";
+          setTimeout(() => alert(`🏆 Quân ${winner} CHIẾN THẮNG!`), 300);
+        }
+      }
+
+      function explodeAoe(
+        cr,
+        cc,
+        range,
+        dmg,
+        attacker,
+        excludePiece,
+        excludeSide,
+      ) {
+        const half = Math.floor(range / 2);
+        for (let r = cr - half; r <= cr + half; r++)
+          for (let c = cc - half; c <= cc + half; c++) {
+            if (r < 0 || r > 7 || c < 0 || c > 7) continue;
+            const t = board[r][c];
+            if (t && !t.dead && t !== excludePiece && t.side !== excludeSide)
+              dealDamage(attacker, t, dmg, true);
+          }
+      }
+
+      // ============================================================
+      //  MOVE PIECE
+      // ============================================================
+      function movePiece(p, toRow, toCol) {
+        const oldRow = p.row,
+          oldCol = p.col;
+
+        // Nếu quân đang đứng trên ô shop thì clear shopActivePiece khi rời đi
+        if (
+          shopActivePiece === p &&
+          !shopCells.some((s) => s.row === toRow && s.col === toCol)
+        ) {
+          shopActivePiece = null;
+          closeShop();
+        }
+        const target = board[toRow][toCol];
+
+        if (target && !target.dead && target.side !== p.side) {
+          const effectiveAtk = getEffectiveAtk(p);
+          dealDamage(p, target, effectiveAtk);
+          if (target.dead) {
+            board[oldRow][oldCol] = null;
+            p.row = toRow;
+            p.col = toCol;
+            board[toRow][toCol] = p;
+            checkSpecialCells(p);
+          }
+        } else {
+          board[oldRow][oldCol] = null;
+          p.row = toRow;
+          p.col = toCol;
+          board[toRow][toCol] = p;
+          checkSpecialCells(p);
+        }
+
+        if (p.type === "knight" && p.skillUnlocked[0]) {
+          const dr = toRow - oldRow,
+            dc = toCol - oldCol;
+          if (
+            Math.abs(dr) + Math.abs(dc) === 3 &&
+            Math.abs(dr) >= 1 &&
+            Math.abs(dc) >= 1
+          ) {
+            const pathCells = getLShapePath(oldRow, oldCol, toRow, toCol);
+            pathCells.forEach(({ row, col }) => {
+              const t = board[row]?.[col];
+              if (t && !t.dead && t.side !== p.side) dealDamage(p, t, 20, true);
+            });
+          }
+        }
+
+        p.skillUsedThisTurn = false;
+        p.moveCount = (p.moveCount || 0) + 1;
+
+        // Gửi nước đi cho đối thủ khi online
+        if (isOnline && !_remoteAction && p.side === myRole) {
+          sendState({ type: "MOVE", pid: p.id, toRow, toCol });
+        }
+      }
+
+      function getLShapePath(r1, c1, r2, c2) {
+        const dr = r2 - r1,
+          dc = c2 - c1;
+        const cells = [];
+        if (Math.abs(dr) === 2) {
+          cells.push({ row: r1 + (dr > 0 ? 1 : -1), col: c1 });
+        } else {
+          cells.push({ row: r1, col: c1 + (dc > 0 ? 1 : -1) });
+        }
+        return cells;
+      }
+
+      function getEffectiveAtk(p) {
+        let atk = p.atk;
+        if (p.swordTurns > 0) atk *= 2;
+        if (p.knightDmgBuffTurns > 0) atk *= 1.3;
+        if (p.queenDoubleDmgTurns > 0) atk *= 2;
+        return Math.ceil(atk);
+      }
+
+      // ============================================================
+      //  SKILL CELL / SHOP CHECK
+      // ============================================================
+      function checkSpecialCells(p) {
+        const scIdx = skillCells.findIndex(
+          (s) => s.row === p.row && s.col === p.col,
+        );
+        if (scIdx !== -1) {
+          const sc = skillCells[scIdx];
+          applySkillCellEffect(p, sc.effect);
+          skillCells.splice(scIdx, 1);
+          addLog(
+            `${sc.effect.icon} ${PIECE_TYPES[p.type].name} nhận hiệu ứng: ${sc.effect.label}`,
+            "log-pickup",
+          );
+        }
+
+        const shopIdx = shopCells.findIndex(
+          (s) => s.row === p.row && s.col === p.col,
+        );
+        if (shopIdx !== -1) {
+          shopActivePiece = p;
+          addLog(
+            `🏪 ${PIECE_TYPES[p.type].name} vào cửa hàng! Nhấn O để mở.`,
+            "log-shop",
+          );
+        }
+      }
+
+      function applySkillCellEffect(p, effect) {
+        switch (effect.type) {
+          case "atk_boost":
+            p.atk = Math.ceil(p.atk * 1.5);
+            p._atkBoostTurns = effect.turns;
+            break;
+          case "heal_pct":
+            healPiece(p, p.maxHp * 0.3);
+            break;
+          case "double_move":
+            p.doubleMoveActive = true;
+            break;
+          case "immortal":
+            p.immortalTurns = effect.turns;
+            break;
+        }
+      }
+
+      // ============================================================
+      //  SHOP
+      // ============================================================
+      function openShop(p) {
+        const panel = document.getElementById("left-panel");
+        panel.style.display = "flex";
+        document.getElementById("shop-gold-info").textContent =
+          `${p.side === "black" ? "⚫ Đen" : "⚪ Trắng"}: ${gold[p.side]} vàng`;
+      }
+
+      function closeShop() {
+        document.getElementById("left-panel").style.display = "none";
+        shopActivePiece = null;
+      }
+
+      function buyItem(itemType) {
+        if (!shopActivePiece) return;
+        const p = shopActivePiece;
+        const prices = { sword: 80, armor: 100, revive: 300, bomb: 120 };
+        const cost = prices[itemType];
+        if (gold[p.side] < cost) {
+          addLog(`❌ Không đủ vàng!`, "log-kill");
+          return;
+        }
+        gold[p.side] -= cost;
+        switch (itemType) {
+          case "sword":
+            p.hasSword = true;
+            p.atk = Math.ceil(p.atk * 1.25);
+            addLog(
+              `⚔ ${PIECE_TYPES[p.type].name} mua Kiếm +25% ATK`,
+              "log-shop",
+            );
+            break;
+          case "armor":
+            p.hasArmor = true;
+            addLog(
+              `🛡 ${PIECE_TYPES[p.type].name} mua Áo Giáp -20% nhận sát thương`,
+              "log-shop",
+            );
+            break;
+          case "revive":
+            p.hasReviveCard = true;
+            addLog(
+              `💫 ${PIECE_TYPES[p.type].name} nhận Thẻ Hồi Sinh`,
+              "log-shop",
+            );
+            break;
+          case "bomb":
+            p.hasBomb = true;
+            p.bombShopPos = { row: p.row, col: p.col };
+            addLog(`💣 ${PIECE_TYPES[p.type].name} nhận Bom`, "log-shop");
+            break;
+        }
+        updateGoldDisplay();
+        document.getElementById("shop-gold-info").textContent =
+          `${p.side === "black" ? "⚫ Đen" : "⚪ Trắng"}: ${gold[p.side]} vàng`;
+        renderBoard();
+      }
+
+      // ============================================================
+      //  SKILL TARGETING
+      // ============================================================
+      let skillTargetCells = [];
+      let pendingSkill = null;
+
+      function activateSkill(p, skillIdx) {
+        const skDef = SKILLS[p.type][skillIdx];
+        if (!skDef) return;
+        if (isOnline && p.side !== myRole) {
+          addLog("⏳ Không phải quân của bạn!", "log-kill");
+          return;
+        }
+        if (!p.skillUnlocked[skillIdx]) {
+          addLog("🔒 Kỹ năng chưa mở khóa", "log-kill");
+          return;
+        }
+        if (p.skillCDs[skillIdx] > 0) {
+          addLog(
+            `⏳ Kỹ năng hồi chiêu còn ${p.skillCDs[skillIdx]} lượt`,
+            "log-kill",
+          );
+          return;
+        }
+        if (p.skillUsedThisTurn) {
+          addLog("❌ Mỗi lượt chỉ dùng 1 kỹ năng!", "log-kill");
+          return;
+        }
+
+        const type = skDef.type;
+
+        if (type === "passive") {
+          addLog("ℹ️ Đây là nội tại bị động, tự kích hoạt", "log-skill");
+          return;
+        }
+
+        // ── PER-SIDE SKILL LIMIT CHECK ────────────────────────────
+        // Each side can only use 1 skill per global turn
+        if (skillUsedThisTurn[p.side]) {
+          addLog(
+            `⛔ Quân ${p.side === "black" ? "ĐEN" : "TRẮNG"} đã dùng kỹ năng lượt này! Chờ lượt mới.`,
+            "log-kill",
+          );
+          return;
+        }
+        // ─────────────────────────────────────────────────────────
+
+        if (type === "target_cell" || type === "swap") {
+          pendingSkill = { piece: p, skillIdx };
+          skillTargetCells = getCellsForSkillTarget(p, type);
+          document.getElementById("active-skill-label").textContent =
+            skDef.name;
+          renderBoard();
+          return;
+        }
+
+        executeSkill(p, skillIdx, null);
+      }
+
+      function getCellsForSkillTarget(p, type) {
+        const cells = [];
+        if (type === "target_cell") {
+          for (let r = 0; r < 8; r++)
+            for (let c = 0; c < 8; c++) cells.push({ row: r, col: c });
+        } else if (type === "swap") {
+          for (let dr = -1; dr <= 1; dr++)
+            for (let dc = -1; dc <= 1; dc++) {
+              if (dr === 0 && dc === 0) continue;
+              const nr = p.row + dr,
+                nc = p.col + dc;
+              if (
+                nr >= 0 &&
+                nr < 8 &&
+                nc >= 0 &&
+                nc < 8 &&
+                board[nr][nc] &&
+                board[nr][nc].type !== "king"
+              )
+                cells.push({ row: nr, col: nc });
+            }
+        }
+        return cells;
+      }
+
+      function executeSkill(p, skillIdx, targetCell) {
+        const skDef = SKILLS[p.type][skillIdx];
+        const type = skDef.type;
+        const enemy = p.side === "black" ? "white" : "black";
+
+        addLog(
+          `🔮 ${p.side === "black" ? "⚫" : "⚪"} ${PIECE_TYPES[p.type].name} dùng kỹ năng: ${skDef.name}`,
+          "log-skill",
+        );
+
+        switch (p.type) {
+          case "pawn":
+            if (skillIdx === 0) {
+              p.shieldTurns = 3;
+            } else if (skillIdx === 1) {
+              p.swordTurns = 3;
+            } else if (skillIdx === 2) {
+              const dir = p.side === "black" ? 1 : -1;
+              const slashDmg = p.swordTurns > 0 ? 50 : 25;
+              for (let dc = -1; dc <= 1; dc++) {
+                const t = board[p.row + dir]?.[p.col + dc];
+                if (t && !t.dead && t.side === enemy)
+                  dealDamage(p, t, slashDmg);
+              }
+            }
+            break;
+          case "rook":
+            if (skillIdx === 0) {
+              // Pháo bắn: bắn theo 4 hướng hàng/cột, trúng địch đầu tiên mỗi hướng, gây 50 sát thương
+              const dirs = [
+                [1, 0],
+                [-1, 0],
+                [0, 1],
+                [0, -1],
+              ];
+              const cannonTargets = [];
+              dirs.forEach(([dr, dc]) => {
+                let r = p.row + dr,
+                  c = p.col + dc;
+                while (r >= 0 && r < 8 && c >= 0 && c < 8) {
+                  const t = board[r][c];
+                  if (t && !t.dead) {
+                    if (t.side !== p.side) cannonTargets.push(t);
+                    break; // dừng ở quân đầu tiên gặp (cả địch lẫn đồng minh chặn đường)
+                  }
+                  r += dr;
+                  c += dc;
+                }
+              });
+              if (cannonTargets.length > 0) {
+                cannonTargets.forEach((t) => dealDamage(p, t, 50));
+                addLog(
+                  `💣 Pháo bắn trúng ${cannonTargets.length} địch!`,
+                  "log-skill",
+                );
+              } else {
+                addLog(
+                  `💣 Pháo bắn nhưng không có địch trên đường ngắm!`,
+                  "log-skill",
+                );
+              }
+            } else if (skillIdx === 1) {
+              p.shieldHp = 100;
+              p.shieldAoeTurns = skDef.cd;
+            } else if (skillIdx === 2) {
+              p.immortalTurns = 2;
+            }
+            break;
+          case "bishop":
+            if (skillIdx === 0) {
+              const dir = p.side === "black" ? 1 : -1;
+              let hitRow = -1,
+                hitCol = p.col,
+                hitTarget = null,
+                hitAlly = false;
+              // Tìm mục tiêu đầu tiên trên đường đi
+              for (let i = 1; i <= 5; i++) {
+                const tr = p.row + dir * i,
+                  tc = p.col;
+                if (tr < 0 || tr > 7) break;
+                const t = board[tr][tc];
+                if (t && !t.dead) {
+                  hitRow = tr;
+                  hitTarget = t;
+                  hitAlly = t.side !== enemy;
+                  break;
+                }
+                hitRow = tr; // Cầu lửa bay đến ô xa nhất có thể
+              }
+              // Xác định ô đích animation (ô cuối nếu không trúng gì)
+              const destRow =
+                hitRow === -1
+                  ? p.row +
+                    dir * Math.min(5, p.side === "black" ? 7 - p.row : p.row)
+                  : hitRow;
+              // Chạy animation rồi mới apply damage
+              animateFireball(p.row, p.col, destRow, hitCol, () => {
+                if (hitTarget && !hitTarget.dead) {
+                  if (!hitAlly) {
+                    dealDamage(p, hitTarget, 30);
+                    hitTarget.burnTurns = 5;
+                    hitTarget.burnDmg = 5;
+                  } else {
+                    healPiece(hitTarget, 25);
+                  }
+                }
+                renderBoard();
+                updateRightPanel(hoveredPiece);
+              });
+            } else if (skillIdx === 1) {
+              const enms = getEnemiesInRange(p, 3);
+              const targetCells = enms.map((t) => ({ row: t.row, col: t.col }));
+              // Chạy animation sét trước, apply damage sau
+              animateLightning(p.row, p.col, targetCells, () => {
+                enms.forEach((t) => {
+                  if (!t.dead) dealDamage(p, t, 50);
+                });
+                renderBoard();
+                updateRightPanel(hoveredPiece);
+              });
+            } else if (skillIdx === 2 && targetCell) {
+              const { row, col } = targetCell;
+              addLog(
+                `☄ Thiên thạch rơi xuống (${row + 1},${col + 1})!`,
+                "log-skill",
+              );
+              // Chạy animation trước, apply damage sau
+              animateMeteor(row, col, () => {
+                const t = board[row][col];
+                if (t && !t.dead && t.side === enemy) {
+                  dealDamage(p, t, 80);
+                  t.burnTurns = 5;
+                  t.burnDmg = 5;
+                }
+                for (let dr = -1; dr <= 1; dr++)
+                  for (let dc = -1; dc <= 1; dc++) {
+                    const nr = row + dr,
+                      nc = col + dc;
+                    if (nr < 0 || nr > 7 || nc < 0 || nc > 7) continue;
+                    const t2 = board[nr][nc];
+                    if (t2 && !t2.dead && t2.side === enemy)
+                      dealDamage(p, t2, 20);
+                  }
+                renderBoard();
+                updateRightPanel(hoveredPiece);
+              });
+            }
+            break;
+          case "knight":
+            if (skillIdx === 1) {
+              const empty = getEmptyCells();
+              if (empty.length > 0) {
+                const pos = empty[Math.floor(Math.random() * empty.length)];
+                board[p.row][p.col] = null;
+                p.row = pos.row;
+                p.col = pos.col;
+                board[p.row][p.col] = p;
+                p.knightDmgBuffTurns = 3;
+              }
+            } else if (skillIdx === 2 && targetCell) {
+              const t = board[targetCell.row][targetCell.col];
+              if (t && t.id !== p.id) {
+                const pr = p.row,
+                  pc = p.col;
+                board[pr][pc] = t;
+                board[t.row][t.col] = p;
+                const tr = t.row,
+                  tc = t.col;
+                t.row = pr;
+                t.col = pc;
+                p.row = tr;
+                p.col = tc;
+                if (t.side === p.side) {
+                  p.knightRegenTurns = 5;
+                  p.knightRegen = 5;
+                } else {
+                  p._dmgBuffPerTurn = 5;
+                  p._dmgBuffPerTurnRemaining = 5;
+                }
+              }
+            }
+            break;
+          case "queen":
+            if (skillIdx === 1) {
+              pieces
+                .filter((q) => q.side === p.side && !q.dead)
+                .forEach((q) => healPiece(q, 50));
+            } else if (skillIdx === 2) {
+              p.queenDoubleDmgTurns = 2;
+              addLog(
+                `⚔ Hậu kích hoạt Cuồng Chiến! ×2 sát thương trong 2 lượt`,
+                "log-skill",
+              );
+            }
+            break;
+          case "king":
+            if (skillIdx === 0) {
+              p.maxHp += 200;
+              p.hp = Math.min(p.hp + 200, p.maxHp);
+              p.kingBonusHpTurns = 3;
+            } else if (skillIdx === 1) {
+              const emp = [];
+              for (let dr = -1; dr <= 1; dr++)
+                for (let dc = -1; dc <= 1; dc++) {
+                  if (dr === 0 && dc === 0) continue;
+                  const nr = p.row + dr,
+                    nc = p.col + dc;
+                  if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && !board[nr][nc])
+                    emp.push({ row: nr, col: nc });
+                }
+              if (emp.length > 0) {
+                const toSpawn = Math.min(3, emp.length);
+                for (let i = 0; i < toSpawn; i++) {
+                  const pos = emp[i];
+                  const np = createPiece("pawn", p.side, pos.row, pos.col);
+                  pieces.push(np);
+                  board[pos.row][pos.col] = np;
+                }
+                addLog(`👑 Vua triệu hồi ${toSpawn} Tốt!`, "log-skill");
+              } else {
+                for (let dr = -1; dr <= 1; dr++)
+                  for (let dc = -1; dc <= 1; dc++) {
+                    const nr = p.row + dr,
+                      nc = p.col + dc;
+                    if (nr < 0 || nr > 7 || nc < 0 || nc > 7) continue;
+                    const t = board[nr][nc];
+                    if (t && !t.dead && t.side === p.side) {
+                      t.shieldHp = (t.shieldHp || 0) + 50;
+                    }
+                  }
+              }
+            } else if (skillIdx === 2) {
+              const enemies = pieces.filter(
+                (q) => q.side === enemy && !q.dead && q.type !== "king",
+              );
+              if (enemies.length > 0) {
+                const t = enemies[Math.floor(Math.random() * enemies.length)];
+                t.bountyMark = true;
+                addLog(
+                  `🎯 Truy nã đặt lên ${PIECE_TYPES[t.type].name} của ${t.side === "black" ? "⚫" : "⚪"}`,
+                  "log-skill",
+                );
+              }
+            }
+            break;
+        }
+
+        // ── SET COOLDOWN & MARK PER-SIDE SKILL USED ─────────────
+        p.skillCDs[skillIdx] = skDef.cd;
+        p.skillUsedThisTurn = true;
+        skillUsedThisTurn[p.side] = true;
+        // Gửi kỹ năng cho đối thủ khi online
+        if (isOnline && !_remoteAction && p.side === myRole) {
+          sendState({
+            type: "SKILL",
+            pid: p.id,
+            skillIdx,
+            targetCell: targetCell || null,
+          });
+        }
+        // ─────────────────────────────────────────────────────────
+
+        pendingSkill = null;
+        skillTargetCells = [];
+        document.getElementById("active-skill-label").textContent = "—";
+        updateSkillBanBanner();
+        renderBoard();
+        updateRightPanel(hoveredPiece);
+      }
+
+      function getEnemiesInRange(p, range) {
+        const half = Math.floor(range / 2);
+        const enemy = p.side === "black" ? "white" : "black";
+        const res = [];
+        for (let dr = -half; dr <= half; dr++)
+          for (let dc = -half; dc <= half; dc++) {
+            const nr = p.row + dr,
+              nc = p.col + dc;
+            if (nr < 0 || nr > 7 || nc < 0 || nc > 7) continue;
+            const t = board[nr][nc];
+            if (t && !t.dead && t.side === enemy) res.push(t);
+          }
+        return res;
+      }
+
+      // ============================================================
+      //  REVIVAL MODAL
+      // ============================================================
+      let revivingPiece = null;
+
+      function openReviveModal(p) {
+        revivingPiece = p;
+        document.getElementById("modal-title").textContent =
+          "Chọn quân hồi sinh";
+        const choicesEl = document.getElementById("modal-choices");
+        choicesEl.innerHTML = "";
+        ["pawn", "knight", "rook", "bishop"].forEach((type) => {
+          const btn = document.createElement("button");
+          btn.className = "modal-choice-btn";
+          btn.textContent =
+            PIECE_TYPES[type].emoji + " " + PIECE_TYPES[type].name;
+          btn.onclick = () => doRevive(type);
+          choicesEl.appendChild(btn);
+        });
+        document.getElementById("modal-overlay").classList.add("active");
+      }
+
+      function doRevive(type) {
+        const p = revivingPiece;
+        const empty = getEmptyCells();
+        if (empty.length > 0) {
+          const pos = empty[Math.floor(Math.random() * empty.length)];
+          const np = createPiece(type, p.side, pos.row, pos.col);
+          pieces.push(np);
+          board[pos.row][pos.col] = np;
+          addLog(
+            `💫 Hồi sinh ${PIECE_TYPES[type].name} tại (${pos.row + 1},${pos.col + 1})`,
+            "log-skill",
+          );
+        }
+
+        // Note: CD and skillUsedThisTurn were already set in executeSkill before calling openReviveModal
+        document.getElementById("modal-overlay").classList.remove("active");
+        revivingPiece = null;
+        renderBoard();
+      }
+
+      function useReviveCard(p) {
+        if (!p.hasReviveCard) return;
+        p.hasReviveCard = false;
+        revivingPiece = p;
+        const deadAllies = pieces.filter(
+          (q) => q.dead && q.side === p.side && q.type !== "king",
+        );
+        if (deadAllies.length === 0) {
+          addLog("Không có đồng minh chết!", "log-kill");
+          return;
+        }
+        document.getElementById("modal-title").textContent =
+          "Chọn quân để hồi sinh (Thẻ)";
+        const choicesEl = document.getElementById("modal-choices");
+        choicesEl.innerHTML = "";
+        deadAllies.forEach((q) => {
+          const btn = document.createElement("button");
+          btn.className = "modal-choice-btn";
+          btn.textContent =
+            PIECE_TYPES[q.type].emoji +
+            " " +
+            PIECE_TYPES[q.type].name +
+            ` (${q.id})`;
+          btn.onclick = () => {
+            const empty = getEmptyCells();
+            if (empty.length > 0) {
+              const pos = empty[Math.floor(Math.random() * empty.length)];
+              q.dead = false;
+              q.hp = q.maxHp / 2;
+              q.row = pos.row;
+              q.col = pos.col;
+              board[pos.row][pos.col] = q;
+              addLog(
+                `💫 Thẻ hồi sinh: ${PIECE_TYPES[q.type].name}!`,
+                "log-skill",
+              );
+            }
+            document.getElementById("modal-overlay").classList.remove("active");
+            revivingPiece = null;
+            renderBoard();
+          };
+          choicesEl.appendChild(btn);
+        });
+        document.getElementById("modal-overlay").classList.add("active");
+      }
+
+      // ============================================================
+      //  TURN MANAGEMENT
+      // ============================================================
+      function endPieceTurn(p) {
+        if (p.doubleMoveActive && p.moveCount < 2) {
+          p.doubleMoveActive = false;
+          return false;
+        }
+        p.moveCount = 0;
+
+        if (p.side === "black") blackMoved = true;
+        else whiteMoved = true;
+
+        if (blackMoved && whiteMoved) {
+          endGlobalTurn();
+        } else {
+          currentSide = p.side === "black" ? "white" : "black";
+        }
+        return true;
+      }
+
+      function endGlobalTurn() {
+        globalTurn++;
+        blackMoved = false;
+        whiteMoved = false;
+        currentSide = "black";
+
+        // ── RESET PER-SIDE SKILL FLAGS ────────────────────────────
+        skillUsedThisTurn = { black: false, white: false };
+        // ─────────────────────────────────────────────────────────
+
+        pieces
+          .filter((p) => !p.dead)
+          .forEach((p) => {
+            if (p.burnTurns > 0) {
+              dealDamage(null, p, p.burnDmg, true);
+              p.burnTurns--;
+            }
+            if (p.shieldTurns > 0) p.shieldTurns--;
+            if (p.swordTurns > 0) p.swordTurns--;
+            if (p.immortalTurns > 0) p.immortalTurns--;
+            if (p.knightDmgBuffTurns > 0) p.knightDmgBuffTurns--;
+            if (p.queenDoubleDmgTurns > 0) p.queenDoubleDmgTurns--;
+            if (p.knightRegenTurns > 0) {
+              healPiece(p, p.knightRegen);
+              p.knightRegenTurns--;
+            }
+            if (p._dmgBuffPerTurnRemaining > 0) {
+              p.atk = Math.ceil(p.atk * 1.05);
+              p._dmgBuffPerTurnRemaining--;
+            }
+            if (p.kingBonusHpTurns > 0) {
+              p.kingBonusHpTurns--;
+              if (
+                p.kingBonusHpTurns === 0 &&
+                p.maxHp > PIECE_TYPES["king"].hp
+              ) {
+                p.maxHp -= 200;
+                p.hp = Math.min(p.hp, p.maxHp);
+              }
+            }
+            p.skillCDs = p.skillCDs.map((cd) => Math.max(0, cd - 1));
+            p.skillUsedThisTurn = false;
+            p.doubleMoveActive = false;
+          });
+
+        if (globalTurn >= nextSkillCellTurn) {
+          spawnSkillCell();
+          nextSkillCellTurn += 8;
+        }
+        if (globalTurn >= nextShopTurn) {
+          spawnShopCell();
+          nextShopTurn += 10;
+        }
+
+        gold.black += 10;
+        gold.white += 10;
+        updateGoldDisplay();
+        updateTurnInfo();
+        renderBoard();
+        addLog(`--- Lượt ${globalTurn} bắt đầu ---`);
+      }
+
+      // ============================================================
+      //  CLICK HANDLER
+      // ============================================================
+      function onCellClick(row, col) {
+        if (gameOver) return;
+        if (isOnline && !isMyTurn()) {
+          addLog("⏳ Chờ lượt của đối thủ!", "log-kill");
+          return;
+        }
+
+        // Đang chọn ô mục tiêu cho kỹ năng
+        if (pendingSkill) {
+          if (skillTargetCells.some((c) => c.row === row && c.col === col)) {
+            executeSkill(pendingSkill.piece, pendingSkill.skillIdx, {
+              row,
+              col,
+            });
+          } else {
+            pendingSkill = null;
+            skillTargetCells = [];
+            document.getElementById("active-skill-label").textContent = "—";
+            renderBoard();
+          }
+          return;
+        }
+
+        const clickedPiece = board[row][col];
+
+        if (!selectedPiece) {
+          // Chưa chọn quân nào
+          if (clickedPiece && !clickedPiece.dead) {
+            // Hiện thông số cho mọi quân khi click
+            hoveredPiece = clickedPiece;
+            updateRightPanel(clickedPiece);
+            // Chỉ chọn quân thuộc phe hiện tại
+            if (clickedPiece.side === currentSide) {
+              selectedPiece = clickedPiece;
+              validMoves = getValidMoves(clickedPiece);
+            }
+            renderBoard();
+          } else {
+            // Click ô trống: ẩn panel
+            hoveredPiece = null;
+            updateRightPanel(null);
+          }
+        } else {
+          // Đã có quân đang chọn
+          if (validMoves.some((m) => m.row === row && m.col === col)) {
+            // Ô hợp lệ: di chuyển hoặc tấn công
+            movePiece(selectedPiece, row, col);
+            const moved = selectedPiece;
+            selectedPiece = null;
+            validMoves = [];
+            hoveredPiece = null;
+            updateRightPanel(null);
+            endPieceTurn(moved);
+            renderBoard();
+          } else if (clickedPiece && !clickedPiece.dead) {
+            if (clickedPiece === selectedPiece) {
+              // Click lại quân đang chọn: bỏ chọn
+              selectedPiece = null;
+              validMoves = [];
+              hoveredPiece = null;
+              updateRightPanel(null);
+              renderBoard();
+            } else if (clickedPiece.side === currentSide) {
+              // Chọn quân đồng minh khác
+              hoveredPiece = clickedPiece;
+              updateRightPanel(clickedPiece);
+              selectedPiece = clickedPiece;
+              validMoves = getValidMoves(clickedPiece);
+              renderBoard();
+            } else {
+              // Click quân địch ngoài tầm: chỉ hiện thông số
+              hoveredPiece = clickedPiece;
+              updateRightPanel(clickedPiece);
+            }
+          } else {
+            // Click ô trống không hợp lệ: bỏ chọn
+            selectedPiece = null;
+            validMoves = [];
+            hoveredPiece = null;
+            updateRightPanel(null);
+            renderBoard();
+          }
+        }
+      }
+
+      // ============================================================
+      //  RIGHT PANEL
+      // ============================================================
+      function onPieceHover(p) {
+        hoveredPiece = p;
+        updateRightPanel(p);
+      }
+
+      function onPieceLeave() {
+        hoveredPiece = null;
+      }
+
+      function updateRightPanel(p) {
+        const noMsg = document.getElementById("no-piece-msg");
+        const statsEl = document.getElementById("piece-stats");
+        if (!p || p.dead) {
+          noMsg.style.display = "block";
+          statsEl.style.display = "none";
+          return;
+        }
+        noMsg.style.display = "none";
+        statsEl.style.display = "block";
+
+        document.getElementById("piece-name-display").textContent =
+          `${PIECE_TYPES[p.type].emoji} ${PIECE_TYPES[p.type].name} [${p.side === "black" ? "⚫ Đen" : "⚪ Trắng"}]`;
+        document.getElementById("stat-hp").textContent =
+          `${Math.ceil(p.hp)} / ${p.maxHp}`;
+        document.getElementById("stat-atk").textContent =
+          `${getEffectiveAtk(p)} ${p.swordTurns > 0 ? "(x2!)" : p.knightDmgBuffTurns > 0 ? "(+30%)" : p.queenDoubleDmgTurns > 0 ? "(Cuồng Chiến x2!)" : ""}`;
+        document.getElementById("stat-pos").textContent =
+          `(${p.row + 1}, ${p.col + 1})`;
+
+        const statusArea = document.getElementById("piece-status-area");
+        statusArea.innerHTML = "";
+        if (p.shieldTurns > 0)
+          addTag(statusArea, "🛡 Khiên " + p.shieldTurns + "L", "");
+        if (p.swordTurns > 0)
+          addTag(statusArea, "⚔ Kiếm " + p.swordTurns + "L", "");
+        if (p.immortalTurns > 0)
+          addTag(statusArea, "✨ Bất tử " + p.immortalTurns + "L", "");
+        if (p.burnTurns > 0)
+          addTag(statusArea, "🔥 Cháy " + p.burnTurns + "L", "fire");
+        if (p.bountyMark) addTag(statusArea, "🎯 Truy Nã", "fire");
+        if (p.hasSword) addTag(statusArea, "⚔ [Kiếm+]", "gold");
+        if (p.hasArmor) addTag(statusArea, "🛡 [Giáp+]", "gold");
+        if (p.hasReviveCard) addTag(statusArea, "💫 [Hồi sinh]", "gold");
+        if (p.hasBomb) addTag(statusArea, "💣 [Bom]", "gold");
+        if (p.knightDmgBuffTurns > 0)
+          addTag(statusArea, "💥 +30%ATK " + p.knightDmgBuffTurns + "L", "");
+        if (p.queenDoubleDmgTurns > 0)
+          addTag(
+            statusArea,
+            "⚔ Cuồng Chiến ×2 " + p.queenDoubleDmgTurns + "L",
+            "fire",
+          );
+        if (p.shieldHp > 0)
+          addTag(statusArea, "🔵 Lá chắn " + Math.ceil(p.shieldHp) + "HP", "");
+
+        const skillsArea = document.getElementById("skills-area");
+        skillsArea.innerHTML = "";
+
+        // Show skill limit notice if this side already used a skill this turn
+        if (skillUsedThisTurn[p.side]) {
+          const notice = document.createElement("div");
+          notice.style.cssText =
+            "background:#2a0a0a;border:1px solid #8b0000;border-radius:4px;padding:4px 6px;font-size:0.6rem;color:#ff6666;text-align:center;font-family:Cinzel,serif";
+          notice.textContent = `🚫 ${p.side === "black" ? "⚫ Đen" : "⚪ Trắng"} đã dùng kỹ năng lượt này`;
+          skillsArea.appendChild(notice);
+        }
+
+        const skDefs = SKILLS[p.type];
+        skDefs.forEach((sk, idx) => {
+          const card = document.createElement("div");
+          const isPassive = sk.type === "passive";
+          const isReady =
+            p.skillCDs[idx] === 0 && !isPassive && p.skillUnlocked[idx];
+          const isLocked = !p.skillUnlocked[idx];
+          // Dim all non-passive skills if this side's skill ban is active
+          const isGlobalBanned =
+            skillUsedThisTurn[p.side] && !isPassive && !isLocked;
+
+          card.className = `skill-card${isReady && !isGlobalBanned ? " ready" : ""}${isLocked ? " locked" : ""}${isGlobalBanned ? " global-banned" : ""}`;
+
+          const nameRow = document.createElement("div");
+          nameRow.className = "skill-name";
+          nameRow.innerHTML = `<span>${sk.name}</span><span style="color:${p.skillCDs[idx] > 0 ? "#ff6666" : "#44ff88"}">${isPassive ? "PASSIVE" : p.skillCDs[idx] > 0 ? "CD:" + p.skillCDs[idx] : "SẴNHIỆU"}</span>`;
+          card.appendChild(nameRow);
+
+          const descEl = document.createElement("div");
+          descEl.className = "skill-desc";
+          descEl.textContent = sk.desc;
+          card.appendChild(descEl);
+
+          if (isLocked) {
+            const badge = document.createElement("div");
+            badge.className = "skill-active-badge";
+            badge.style.background = "#8b0000";
+            badge.textContent = "LOCKED";
+            card.appendChild(badge);
+          } else if (isGlobalBanned) {
+            const badge = document.createElement("div");
+            badge.className = "skill-active-badge";
+            badge.style.background = "#5a1a1a";
+            badge.style.color = "#ff6666";
+            badge.textContent = "ĐÃ DÙNG";
+            card.appendChild(badge);
+          } else if (isReady) {
+            const badge = document.createElement("div");
+            badge.className = "skill-active-badge";
+            badge.textContent = "DÙNG";
+            card.appendChild(badge);
+          }
+
+          if (
+            !isPassive &&
+            !isLocked &&
+            !isGlobalBanned &&
+            p.side === currentSide &&
+            !p.dead
+          ) {
+            card.onclick = () => activateSkill(p, idx);
+          }
+
+          skillsArea.appendChild(card);
+        });
+
+        if (p.hasReviveCard && p.side === currentSide) {
+          const btn = document.createElement("button");
+          btn.style.cssText =
+            "background:#1a2a1a;border:1px solid #4caf50;color:#88ff88;padding:4px;border-radius:4px;font-size:0.7rem;cursor:pointer;width:100%;font-family:Cinzel,serif";
+          btn.textContent = "💫 Dùng Thẻ Hồi Sinh";
+          btn.onclick = () => useReviveCard(p);
+          skillsArea.appendChild(btn);
+        }
+      }
+
+      function addTag(container, text, cls) {
+        const tag = document.createElement("div");
+        tag.className = "status-tag " + cls;
+        tag.textContent = text;
+        container.appendChild(tag);
+      }
+
+      // ============================================================
+      //  FLOATING DAMAGE TEXT
+      // ============================================================
+      function showFloat(row, col, text, color = "#ff4444", isHeal = false) {
+        const cellSize = 64;
+        const x = col * cellSize + cellSize / 2;
+        const y = row * cellSize + cellSize / 2;
+
+        const el = document.createElement("div");
+        el.className = "damage-float" + (isHeal ? " heal-float" : "");
+        el.style.left = x + "px";
+        el.style.top = y + "px";
+        el.style.color = color;
+        el.textContent = text;
+        boardEl.parentElement.style.position = "relative";
+        boardEl.appendChild(el);
+        setTimeout(() => el.remove(), 1200);
+      }
+
+      // ============================================================
+      //  GOLD & UI UPDATES
+      // ============================================================
+      function updateGoldDisplay() {
+        document.getElementById("gold-black").textContent = gold.black;
+        document.getElementById("gold-white").textContent = gold.white;
+      }
+
+      function updateTurnInfo() {
+        const dot = document.getElementById("turn-dot");
+        const txt = document.getElementById("turn-text");
+        dot.style.background = currentSide === "black" ? "#aaaaff" : "#ffffcc";
+        const bStatus = skillUsedThisTurn.black
+          ? '<span style="color:#ff6666">⚫🚫</span>'
+          : '<span style="color:#44ff88">⚫✅</span>';
+        const wStatus = skillUsedThisTurn.white
+          ? '<span style="color:#ff6666">⚪🚫</span>'
+          : '<span style="color:#44ff88">⚪✅</span>';
+        txt.innerHTML = `Quân ${currentSide === "black" ? "ĐEN" : "TRẮNG"} đi — Lượt ${globalTurn} &nbsp;|&nbsp; Kỹ năng: ${bStatus} ${wStatus}`;
+      }
+
+      function updateNextEventInfo() {
+        const nextSk = nextSkillCellTurn - globalTurn;
+        const nextSh = nextShopTurn - globalTurn;
+        document.getElementById("next-event-info").textContent =
+          `⚡ Ô kỹ năng sau ${nextSk} lượt | 🏪 Cửa hàng sau ${nextSh} lượt`;
+      }
+
+      // ============================================================
+      //  FIREBALL ANIMATION
+      // ============================================================
+      function animateFireball(fromRow, fromCol, toRow, toCol, onComplete) {
+        const CELL = 64;
+        const container = document.getElementById("board-container");
+
+        // Tính tọa độ pixel (giữa ô)
+        const startX = fromCol * CELL + CELL / 2 - 18;
+        const startY = fromRow * CELL + CELL / 2 - 18;
+        const endX = toCol * CELL + CELL / 2 - 18;
+        const endY = toRow * CELL + CELL / 2 - 18;
+
+        // Hướng bay để xoay emoji
+        const angle =
+          Math.atan2(endY - startY, endX - startX) * (180 / Math.PI);
+
+        const ball = document.createElement("div");
+        ball.className = "fireball";
+        ball.textContent = "🔥";
+        ball.style.left = startX + "px";
+        ball.style.top = startY + "px";
+        ball.style.transform = `rotate(${angle}deg)`;
+        container.appendChild(ball);
+
+        const STEPS = 20;
+        const STEP_MS = 30;
+        let step = 0;
+        const trails = [];
+
+        const interval = setInterval(() => {
+          step++;
+          const progress = step / STEPS;
+          const cx = startX + (endX - startX) * progress;
+          const cy = startY + (endY - startY) * progress;
+
+          // Di chuyển cầu lửa
+          ball.style.left = cx + "px";
+          ball.style.top = cy + "px";
+
+          // Tạo vệt lửa mỗi 3 bước
+          if (step % 3 === 0) {
+            const trail = document.createElement("div");
+            trail.className = "fireball-trail";
+            trail.style.left = cx + 9 + "px";
+            trail.style.top = cy + 9 + "px";
+            container.appendChild(trail);
+            trails.push(trail);
+            setTimeout(() => trail.remove(), 350);
+          }
+
+          if (step >= STEPS) {
+            clearInterval(interval);
+            ball.remove();
+
+            // Hiệu ứng nổ tại điểm đến
+            const impact = document.createElement("div");
+            impact.className = "fireball-impact";
+            impact.textContent = "💥";
+            impact.style.left = endX - 3 + "px";
+            impact.style.top = endY - 3 + "px";
+            container.appendChild(impact);
+            setTimeout(() => impact.remove(), 600);
+
+            if (onComplete) onComplete();
+          }
+        }, STEP_MS);
+      }
+
+      // ============================================================
+      //  LIGHTNING ANIMATION
+      // ============================================================
+      function animateLightning(centerRow, centerCol, targetCells, onComplete) {
+        const CELL = 64;
+        const container = document.getElementById("board-container");
+
+        // Flash nền từng ô trong 3x3
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            const r = centerRow + dr,
+              c = centerCol + dc;
+            if (r < 0 || r > 7 || c < 0 || c > 7) continue;
+            const delay = (Math.abs(dr) + Math.abs(dc)) * 50; // ô gần sáng trước
+            const flash = document.createElement("div");
+            flash.className = "lightning-flash";
+            flash.style.left = c * CELL + "px";
+            flash.style.top = r * CELL + "px";
+            flash.style.width = CELL + "px";
+            flash.style.height = CELL + "px";
+            flash.style.animationDelay = delay + "ms";
+            flash.style.opacity = "0";
+            container.appendChild(flash);
+            setTimeout(() => flash.remove(), 700 + delay);
+          }
+        }
+
+        // Tâm sét bùng sáng ở ô tượng
+        const cx = centerCol * CELL;
+        const cy = centerRow * CELL;
+        const center = document.createElement("div");
+        center.className = "lightning-center";
+        center.style.left = cx - 16 + "px";
+        center.style.top = cy - 16 + "px";
+        center.style.width = CELL + 32 + "px";
+        center.style.height = CELL + 32 + "px";
+        container.appendChild(center);
+        setTimeout(() => center.remove(), 750);
+
+        // Tia sét bắn ra mỗi ô xung quanh (trừ ô trung tâm)
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            const r = centerRow + dr,
+              c = centerCol + dc;
+            if (r < 0 || r > 7 || c < 0 || c > 7) continue;
+
+            const delay = 30 + Math.random() * 80;
+
+            // Tia bolt ở ô đích
+            const bolt = document.createElement("div");
+            bolt.className = "lightning-bolt";
+            bolt.textContent = "⚡";
+            bolt.style.left = c * CELL + 14 + "px";
+            bolt.style.top = r * CELL + 4 + "px";
+            bolt.style.animationDelay = delay + "ms";
+            bolt.style.opacity = "0";
+            container.appendChild(bolt);
+            setTimeout(() => bolt.remove(), 650 + delay);
+
+            // Đường tia nối từ tâm ra
+            const fromX = centerCol * CELL + CELL / 2;
+            const fromY = centerRow * CELL + CELL / 2;
+            const toX = c * CELL + CELL / 2;
+            const toY = r * CELL + CELL / 2;
+            const len = Math.sqrt((toX - fromX) ** 2 + (toY - fromY) ** 2);
+            const angle =
+              (Math.atan2(toY - fromY, toX - fromX) * 180) / Math.PI - 90;
+
+            const arc = document.createElement("div");
+            arc.className = "lightning-arc";
+            arc.style.left = fromX - 1.5 + "px";
+            arc.style.top = fromY + "px";
+            arc.style.height = len + "px";
+            arc.style.setProperty("--arc-angle", angle + "deg");
+            arc.style.animationDelay = delay + "ms";
+            arc.style.opacity = "0";
+            container.appendChild(arc);
+            setTimeout(() => arc.remove(), 600 + delay);
+          }
+        }
+
+        // Callback sau khi animation xong
+        setTimeout(() => {
+          if (onComplete) onComplete();
+        }, 480);
+      }
+
+      // ============================================================
+      //  METEOR ANIMATION
+      // ============================================================
+      function animateMeteor(targetRow, targetCol, onComplete) {
+        const CELL = 64;
+        const container = document.getElementById("board-container");
+
+        const cx = targetCol * CELL + CELL / 2;
+        const cy = targetRow * CELL + CELL / 2;
+
+        // Thiên thạch rơi từ trên cao xuống mục tiêu (góc chéo)
+        const rock = document.createElement("div");
+        rock.className = "meteor-rock";
+        rock.textContent = "☄️";
+        rock.style.left = cx - 50 + "px"; // lệch trái để rơi chéo
+        rock.style.top = cy - 180 + "px"; // bắt đầu từ trên cao
+        container.appendChild(rock);
+
+        // Vệt lửa theo sau thiên thạch (nhiều hạt bay theo đường rơi)
+        let trailStep = 0;
+        const trailInterval = setInterval(() => {
+          trailStep++;
+          const progress = trailStep / 14;
+          const tx = cx - 50 + 50 * progress; // di chuyển theo chiều X
+          const ty = cy - 180 + 180 * progress; // di chuyển xuống dần
+          const size = 8 + Math.random() * 12;
+          const particle = document.createElement("div");
+          particle.className = "meteor-trail-particle";
+          particle.style.left = tx + "px";
+          particle.style.top = ty + "px";
+          particle.style.width = size + "px";
+          particle.style.height = size + "px";
+          particle.style.background = `radial-gradient(circle, ${Math.random() > 0.5 ? "#ffaa00" : "#ff4400"}, transparent)`;
+          particle.style.animationDelay = "0ms";
+          container.appendChild(particle);
+          setTimeout(() => particle.remove(), 500);
+          if (trailStep >= 14) clearInterval(trailInterval);
+        }, 50);
+
+        // Sau khi thiên thạch đánh trúng (~750ms): crater + shockwave + AOE flash + mảnh vỡ
+        setTimeout(() => {
+          rock.remove();
+
+          // Crater tại tâm
+          const crater = document.createElement("div");
+          crater.className = "meteor-crater";
+          crater.style.width = CELL * 1.4 + "px";
+          crater.style.height = CELL * 1.4 + "px";
+          crater.style.left = cx - CELL * 0.7 + "px";
+          crater.style.top = cy - CELL * 0.7 + "px";
+          container.appendChild(crater);
+          setTimeout(() => crater.remove(), 850);
+
+          // Shockwave lan rộng
+          const shock = document.createElement("div");
+          shock.className = "meteor-shockwave";
+          shock.style.width = CELL * 1.2 + "px";
+          shock.style.height = CELL * 1.2 + "px";
+          shock.style.left = cx - CELL * 0.6 + "px";
+          shock.style.top = cy - CELL * 0.6 + "px";
+          container.appendChild(shock);
+          setTimeout(() => shock.remove(), 750);
+
+          // Flash các ô AOE 3×3
+          for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              const r = targetRow + dr,
+                c = targetCol + dc;
+              if (r < 0 || r > 7 || c < 0 || c > 7) continue;
+              const delay = (Math.abs(dr) + Math.abs(dc)) * 60;
+              const flash = document.createElement("div");
+              flash.className = "meteor-aoe-flash";
+              flash.style.left = c * CELL + "px";
+              flash.style.top = r * CELL + "px";
+              flash.style.width = CELL + "px";
+              flash.style.height = CELL + "px";
+              flash.style.animationDelay = delay + "ms";
+              flash.style.opacity = "0";
+              container.appendChild(flash);
+              setTimeout(() => flash.remove(), 700 + delay);
+            }
+          }
+
+          // Mảnh vỡ bắn tung tóe từ tâm
+          const debrisEmojis = ["🔥", "💥", "⚡", "🌋"];
+          for (let i = 0; i < 8; i++) {
+            const angle = (i / 8) * Math.PI * 2;
+            const dist = 40 + Math.random() * 50;
+            const dx = Math.cos(angle) * dist;
+            const dy = Math.sin(angle) * dist;
+            const debris = document.createElement("div");
+            debris.className = "meteor-debris";
+            debris.textContent =
+              debrisEmojis[Math.floor(Math.random() * debrisEmojis.length)];
+            debris.style.left = cx - 8 + "px";
+            debris.style.top = cy - 8 + "px";
+            debris.style.setProperty("--dx", dx + "px");
+            debris.style.setProperty("--dy", dy + "px");
+            debris.style.animationDelay = Math.random() * 80 + "ms";
+            container.appendChild(debris);
+            setTimeout(() => debris.remove(), 800);
+          }
+
+          if (onComplete) onComplete();
+        }, 720);
+      }
+
+      // ============================================================
+      //  BATTLE LOG
+      // ============================================================
+      function addLog(text, cls = "") {
+        const log = document.getElementById("battle-log");
+        const entry = document.createElement("div");
+        entry.className = "log-entry " + cls;
+        entry.textContent = text;
+        log.appendChild(entry);
+        log.scrollTop = log.scrollHeight;
+      }
+
+      // ============================================================
+      //  INIT — Chạy qua lobby
+      // ============================================================
+      // Game khởi động qua lobby (startOffline / startOnlineGame → initGame)
+      // Không auto-run ở đây nữa
+
+      // ============================================================
+      //  ONLINE MULTIPLAYER — PeerJS
+      // ============================================================
+      let peer = null;
+      let conn = null;
+      let myRole = null; // 'black' | 'white' | null (offline)
+      let isOnline = false;
+
+      // Tạo mã phòng 6 ký tự
+      function genRoomCode() {
+        return Math.random().toString(36).substr(2, 6).toUpperCase();
+      }
+
+      // Khởi tạo PeerJS
+      function initPeer(id, onReady) {
+        peer = new Peer(id, { debug: 0 });
+        peer.on("open", () => onReady());
+        peer.on("error", (err) => {
+          setLobbyStatus("❌ Lỗi kết nối: " + err.type, "err");
+        });
+      }
+
+      function lobbyCreateRoom() {
+        const code = genRoomCode();
+        setLobbyStatus("Đang tạo phòng...", "wait");
+        initPeer("chess-" + code, () => {
+          document.getElementById("room-id-show").textContent = code;
+          document.getElementById("lobby-main").style.display = "none";
+          document.getElementById("lobby-waiting").style.display = "flex";
+          document.getElementById("lobby-waiting").style.flexDirection =
+            "column";
+          setLobbyStatus("Đang chờ...", "wait", "waiting-status");
+
+          peer.on("connection", (c) => {
+            conn = c;
+            myRole = "black";
+            setupConn();
+            // Gửi trạng thái game ban đầu cho người chơi 2
+            conn.on("open", () => {
+              sendState({ type: "START", role: "white", seed: Date.now() });
+              startOnlineGame("black");
+            });
+          });
+        });
+      }
+
+      function lobbyJoinRoom() {
+        const code = document.getElementById("join-code-input").value.trim();
+        if (code.length < 4) {
+          setLobbyStatus("❌ Mã phòng không hợp lệ!", "err");
+          return;
+        }
+        setLobbyStatus("Đang kết nối...", "wait");
+        initPeer("chess-" + code + "-p2-" + Date.now(), () => {
+          conn = peer.connect("chess-" + code);
+          conn.on("open", () => {
+            setLobbyStatus("✅ Đã kết nối! Chờ bắt đầu...", "ok");
+          });
+          conn.on("error", () =>
+            setLobbyStatus("❌ Không tìm thấy phòng!", "err"),
+          );
+          setupConn();
+        });
+      }
+
+      function lobbyCancel() {
+        if (peer) {
+          peer.destroy();
+          peer = null;
+        }
+        conn = null;
+        document.getElementById("lobby-waiting").style.display = "none";
+        document.getElementById("lobby-main").style.display = "flex";
+        document.getElementById("lobby-main").style.flexDirection = "column";
+        setLobbyStatus("Đã hủy.", "");
+      }
+
+      function copyRoomId() {
+        const code = document.getElementById("room-id-show").textContent;
+        navigator.clipboard.writeText(code).then(() => {
+          document.getElementById("room-id-show").textContent = "✓ ĐÃ COPY!";
+          setTimeout(
+            () => (document.getElementById("room-id-show").textContent = code),
+            1500,
+          );
+        });
+      }
+
+      function setLobbyStatus(msg, cls = "", elId = "lobby-status") {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        el.textContent = msg;
+        el.className = "lobby-status " + cls;
+      }
+
+      function startOffline() {
+        isOnline = false;
+        myRole = null;
+        hideLobby();
+        initGame();
+      }
+
+      function startOnlineGame(role) {
+        isOnline = true;
+        myRole = role;
+        hideLobby();
+        initGame();
+        document.getElementById("online-indicator").style.display = "block";
+        document.getElementById("online-indicator").textContent =
+          "🟢 ONLINE — Bạn là quân " +
+          (role === "black" ? "⚫ ĐEN" : "⚪ TRẮNG");
+      }
+
+      function hideLobby() {
+        document.getElementById("lobby-screen").style.display = "none";
+        document.getElementById("lobby-btn-open").style.display = "block";
+      }
+
+      function showLobby() {
+        document.getElementById("lobby-screen").style.display = "flex";
+      }
+
+      // Thiết lập nhận dữ liệu từ đối thủ
+      function setupConn() {
+        conn.on("data", (data) => {
+          handleRemoteData(data);
+        });
+        conn.on("close", () => {
+          addLog("⚠ Đối thủ đã ngắt kết nối!", "log-kill");
+          document.getElementById("online-indicator").textContent =
+            "🔴 MẤT KẾT NỐI";
+        });
+      }
+
+      // Gửi dữ liệu cho đối thủ
+      function sendState(data) {
+        if (conn && conn.open) {
+          conn.send(JSON.stringify(data));
+        }
+      }
+
+      let _remoteAction = false; // Flag: đang xử lý nước đi từ đối thủ, không gửi lại
+
+      // Nhận và xử lý dữ liệu từ đối thủ
+      function handleRemoteData(raw) {
+        const data = typeof raw === "string" ? JSON.parse(raw) : raw;
+
+        if (data.type === "START") {
+          startOnlineGame(data.role);
+          return;
+        }
+
+        if (data.type === "MOVE") {
+          const p = pieces.find((q) => q.id === data.pid);
+          if (p) {
+            _remoteAction = true;
+            movePiece(p, data.toRow, data.toCol);
+            endPieceTurn(p);
+            _remoteAction = false;
+            renderBoard();
+            addLog(
+              `🌐 Đối thủ di chuyển ${PIECE_TYPES[p.type].name}`,
+              "log-pickup",
+            );
+          }
+          return;
+        }
+
+        if (data.type === "SKILL") {
+          const p = pieces.find((q) => q.id === data.pid);
+          if (p) {
+            _remoteAction = true;
+            executeSkill(p, data.skillIdx, data.targetCell || null);
+            _remoteAction = false;
+            addLog(`🌐 Đối thủ dùng kỹ năng`, "log-skill");
+          }
+          return;
+        }
+
+        if (data.type === "CHAT") {
+          addLog(`💬 Đối thủ: ${data.msg}`, "log-pickup");
+          return;
+        }
+      }
+
+      // Kiểm tra lượt hợp lệ khi online
+      function isMyTurn() {
+        if (!isOnline) return true;
+        return currentSide === myRole;
+      }
+
+      // ── Init game function (tách khỏi auto-run) ──
+      function initGame() {
+        setupBoard();
+        skillCells = [];
+        shopCells = [];
+        globalTurn = 1;
+        currentSide = "black";
+        blackMoved = false;
+        whiteMoved = false;
+        selectedPiece = null;
+        validMoves = [];
+        gameOver = false;
+        gold = { black: 0, white: 0 };
+        skillUsedThisTurn = { black: false, white: false };
+        nextSkillCellTurn = 8;
+        nextShopTurn = 10;
+        updateTurnInfo();
+        updateGoldDisplay();
+        renderBoard();
+        document.getElementById("battle-log").innerHTML = "";
+        addLog("⚔ Trận đấu bắt đầu! Quân ĐEN đi trước.", "log-skill");
+        addLog("💡 Nhấn vào quân để chọn và xem thông số kỹ năng.", "");
+        if (isOnline) {
+          addLog(
+            `🌐 Chế độ Online — Bạn điều khiển quân ${myRole === "black" ? "⚫ ĐEN" : "⚪ TRẮNG"}`,
+            "log-pickup",
+          );
+        }
+        addLog(
+          "💡 Khi quân đứng trên ô 🏪, nhấn O để mở/đóng cửa hàng.",
+          "log-shop",
+        );
+        addLog("⚠ Mỗi lượt, mỗi phe CHỈ được 1 quân dùng kỹ năng!", "log-kill");
+      }
+
+      // Khởi động: hiện lobby
+      window.addEventListener("load", () => {
+        // Kết nối PeerJS server để kiểm tra
+        const testPeer = new Peer({ debug: 0 });
+        testPeer.on("open", () => {
+          setLobbyStatus("✅ Máy chủ sẵn sàng. Chọn chế độ chơi.", "ok");
+          testPeer.destroy();
+        });
+        testPeer.on("error", () => {
+          setLobbyStatus("⚠ Không có internet — chỉ chơi offline.", "err");
+        });
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "o" && e.key !== "O") return;
+
+        const panel = document.getElementById("left-panel");
+        const isOpen = panel.style.display === "flex";
+
+        if (isOpen) {
+          closeShop();
+          return;
+        }
+
+        // Tìm quân đang đứng trên ô shop của phe hiện tại
+        const shopPiece = pieces.find(
+          (p) =>
+            !p.dead &&
+            p.side === currentSide &&
+            shopCells.some((s) => s.row === p.row && s.col === p.col),
+        );
+
+        if (shopPiece) {
+          shopActivePiece = shopPiece;
+          openShop(shopPiece);
+        } else {
+          addLog(
+            "❌ Không có quân nào của bạn đứng trên ô cửa hàng!",
+            "log-kill",
+          );
+        }
+      });
+    </script>
+  </body>
+</html>
